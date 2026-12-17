@@ -22,7 +22,7 @@
     "lint:spell": "cspell --no-progress --gitignore --dot .",
     "lint:dup": "jscpd",
     "lint:types": "type-coverage",
-    "lint:disable": "! git grep -nE '(oxlint|eslint)-disable(-next-line|-line)?[[:space:]]*(\\*/)?[[:space:]]*$' -- ':!src/generated/**' ':!tools/lint/**'",
+    "lint:disable": "! git --no-pager grep -nE '(oxlint|eslint)-disable(-next-line|-line)?[[:space:]]*(\\*/)?[[:space:]]*$' -- ':!src/generated/**' ':!tools/lint/**'",
     "lint:deps": "node tools/lint/deps-rules.mjs && node tools/lint/module-api.mjs && depcruise src --config .dependency-cruiser.cjs",
     "lint:dead": "knip",
     "lint:db": "prisma-lint prisma/schema && prisma validate",
