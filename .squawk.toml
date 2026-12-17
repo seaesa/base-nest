@@ -1,0 +1,5 @@
+# Postgres migration linter (`pnpm db:check`), fed every migration.sql Prisma wrote.
+# VarChar(n) is a deliberate limit mirrored in the zod schemas; widening one is rare.
+excluded_rules = ["prefer-text-field", "prefer-bigint-over-int"]
+pg_version = "18"
+assume_in_transaction = true # Prisma runs each migration in a transaction

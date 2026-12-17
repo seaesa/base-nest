@@ -1,0 +1,317 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "node"],
+  "jsPlugins": ["eslint-plugin-sonarjs", "eslint-plugin-check-file", "./tools/lint/oxlint-plugin-repo.mjs"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "es2024": true,
+    "node": true
+  },
+  "rules": {
+    "promise/always-return": [
+      "error",
+      {
+        "ignoreLastCallback": true
+      }
+    ],
+    "no-console": [
+      "error",
+      {
+        "allow": ["warn", "error"]
+      }
+    ],
+    "no-alert": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "no-param-reassign": "error",
+    "no-empty": [
+      "error",
+      {
+        "allowEmptyCatch": false
+      }
+    ],
+    "no-nested-ternary": "error",
+    "no-else-return": [
+      "error",
+      {
+        "allowElseIf": false
+      }
+    ],
+    "no-underscore-dangle": "off",
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "caughtErrors": "none"
+      }
+    ],
+    "no-magic-numbers": [
+      "error",
+      {
+        "ignore": [-1, 0, 1, 2],
+        "ignoreArrayIndexes": true,
+        "ignoreDefaultValues": true,
+        "ignoreClassFieldInitialValues": true,
+        "ignoreEnums": true,
+        "ignoreNumericLiteralTypes": true,
+        "ignoreReadonlyClassProperties": true,
+        "ignoreTypeIndexes": true,
+        "detectObjects": false,
+        "enforceConst": true
+      }
+    ],
+    "max-lines": [
+      "error",
+      {
+        "max": 300,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 60,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "complexity": [
+      "error",
+      {
+        "max": 10,
+        "variant": "modified"
+      }
+    ],
+    "max-depth": ["error", 3],
+    "max-params": ["error", 4],
+    "max-nested-callbacks": ["error", 3],
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/no-unnecessary-condition": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
+    "typescript/consistent-type-imports": "off",
+    "typescript/consistent-type-definitions": ["error", "interface"],
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "requireDefaultForNonUnion": true
+      }
+    ],
+    "typescript/prefer-nullish-coalescing": [
+      "error",
+      {
+        "ignorePrimitives": {
+          "boolean": true,
+          "string": true
+        }
+      }
+    ],
+    "typescript/no-extraneous-class": [
+      "error",
+      {
+        "allowWithDecorator": true
+      }
+    ],
+    "typescript/consistent-return": "off",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-ignore": true,
+        "ts-nocheck": true,
+        "ts-expect-error": "allow-with-description",
+        "minimumDescriptionLength": 10
+      }
+    ],
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase",
+        "ignore": ["^(_layout|\\+[a-z-]+|\\[[a-zA-Z.]+\\])\\.tsx?$"]
+      }
+    ],
+    "unicorn/prefer-node-protocol": "error",
+    "unicorn/no-array-for-each": "error",
+    "unicorn/prefer-string-replace-all": "error",
+    "unicorn/no-useless-undefined": "error",
+    "unicorn/no-null": "off",
+    "import/no-cycle": [
+      "error",
+      {
+        "maxDepth": 8
+      }
+    ],
+    "import/no-self-import": "error",
+    "import/no-duplicates": "error",
+    "import/no-default-export": "error",
+    "import/namespace": "off",
+    "import/no-namespace": "off",
+    "import/no-unassigned-import": "off",
+    "import/no-named-as-default-member": "off",
+    "node/no-process-env": "error",
+    "sonarjs/cognitive-complexity": ["error", 15],
+    "sonarjs/no-identical-functions": "error",
+    "sonarjs/no-all-duplicated-branches": "error",
+    "sonarjs/no-duplicated-branches": "error",
+    "sonarjs/no-identical-conditions": "error",
+    "sonarjs/no-identical-expressions": "error",
+    "sonarjs/no-duplicate-string": [
+      "error",
+      {
+        "threshold": 3
+      }
+    ],
+    "sonarjs/no-collapsible-if": "error",
+    "sonarjs/prefer-immediate-return": "error",
+    "sonarjs/prefer-single-boolean-return": "error",
+    "sonarjs/no-redundant-boolean": "error",
+    "sonarjs/no-redundant-jump": "error",
+    "sonarjs/no-small-switch": "error",
+    "sonarjs/no-nested-switch": "error",
+    "sonarjs/no-element-overwrite": "error",
+    "sonarjs/no-unused-collection": "error",
+    "sonarjs/no-dead-store": "error",
+    "sonarjs/no-nested-template-literals": "error",
+    "sonarjs/no-same-line-conditional": "error",
+    "check-file/folder-naming-convention": [
+      "error",
+      {
+        "apps/*/src/app/**/": "NEXT_JS_APP_ROUTER_CASE",
+        "apps/*/src/!(app)/**/": "KEBAB_CASE",
+        "apps/*/test/**/": "KEBAB_CASE",
+        "packages/*/src/**/": "KEBAB_CASE",
+        "tools/**/": "KEBAB_CASE"
+      },
+      {
+        "ignoreWords": ["__tests__"]
+      }
+    ],
+    "check-file/filename-blocklist": [
+      "error",
+      {
+        "**/components/**/use-*.{ts,tsx}": "**/hooks/use-*.{ts,tsx}"
+      }
+    ],
+    "repo/comment-hygiene": "error",
+    "repo/file-export-name": "error",
+    "repo/naming": "error",
+    "repo/no-deep-relative-import": "error",
+    "repo/preferred-library": "error",
+    "typescript/no-unsafe-class-instance-assignment": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.config.{js,mjs,cjs,ts,mts}", "**/.dependency-cruiser.cjs", "tools/**"],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "import/no-default-export": "off",
+        "max-lines": "off",
+        "no-console": "off",
+        "node/no-process-env": "off",
+        "no-magic-numbers": "off",
+        "max-lines-per-function": "off",
+        "sonarjs/no-duplicate-string": "off"
+      }
+    },
+    {
+      "files": ["**/*.spec.ts", "**/*.e2e-spec.ts"],
+      "rules": {
+        "sonarjs/no-duplicate-string": "off"
+      }
+    },
+    {
+      "files": ["**/schemas.ts", "**/config.ts"],
+      "rules": {
+        "no-magic-numbers": "off"
+      }
+    },
+    {
+      "files": ["**/scripts/**", "**/env.ts"],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "no-console": "off",
+        "node/no-process-env": "off",
+        "no-magic-numbers": "off"
+      }
+    },
+    {
+      "files": ["**/*.spec.ts", "**/*.spec.tsx", "**/*.e2e-spec.ts", "**/*.test.ts", "**/*.test.tsx", "**/test/**"],
+      "plugins": ["jest"],
+      "env": {
+        "jest": true
+      },
+      "rules": {
+        "no-await-in-loop": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "no-magic-numbers": "off",
+        "node/no-process-env": "off",
+        "max-lines": "off",
+        "max-lines-per-function": "off",
+        "max-nested-callbacks": "off",
+        "max-params": "off",
+        "sonarjs/no-duplicate-string": "off",
+        "typescript/no-non-null-assertion": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "jest/no-focused-tests": "error",
+        "jest/no-disabled-tests": "error",
+        "jest/no-restricted-matchers": [
+          "error",
+          {
+            "toMatchSnapshot": "No snapshot tests: assert the business rule.",
+            "toMatchInlineSnapshot": "No snapshot tests: assert the business rule."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.e2e-spec.ts"],
+      "plugins": ["jest"],
+      "rules": {
+        "jest/expect-expect": "off"
+      }
+    },
+    {
+      "files": ["src/modules/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@nestjs/common",
+                "importNames": ["Get", "Post", "Put", "Patch", "Delete", "Options", "Head", "All", "HttpCode"],
+                "message": "Declare the route with defineRoute and @Endpoint, so it is validated and in openapi.json."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "ignorePatterns": ["dist", "coverage", "src/generated"]
+}

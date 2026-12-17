@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "endOfLine": "lf",
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "all",
+  "sortPackageJson": false,
+  "ignorePatterns": ["src/generated/**", "openapi.json", "pnpm-lock.yaml", "prisma/migrations/**"],
+  "sortImports": {
+    "internalPattern": ["@/", "@test/"],
+    "customGroups": [{ "groupName": "alias", "elementNamePattern": ["@/**", "@test/**"] }],
+    "groups": ["side_effect", "builtin", "external", "alias", "parent", ["sibling", "index"], "unknown"],
+    "newlinesBetween": true
+  }
+}

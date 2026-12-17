@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "model-name-mapping-snake-case": [
+      "error",
+      {
+        "pluralize": true
+      }
+    ],
+    "field-name-mapping-snake-case": ["error", {}],
+    "require-field-index": [
+      "error",
+      {
+        "forAllRelations": true
+      }
+    ]
+  }
+}

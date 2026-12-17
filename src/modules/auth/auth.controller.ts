@@ -1,0 +1,59 @@
+import { Body, Controller, Ip, Query } from '@nestjs/common';
+
+import type { AuthUser } from '@/common/auth/auth-user';
+import { CurrentUser } from '@/common/auth/current-user.decorator';
+import { Endpoint } from '@/common/http/endpoint.decorator';
+import type { BodyOf, QueryOf, ResultOf } from '@/common/http/route';
+
+import { authRoutes as r } from './auth.routes';
+import { AuthService } from './auth.service';
+
+@Controller()
+export class AuthController {
+  constructor(private readonly auth: AuthService) {}
+
+  @Endpoint(r.register)
+  register(@Body() body: BodyOf<typeof r.register>, @Ip() ip: string): Promise<ResultOf<typeof r.register>> {
+    return this.auth.register(body, ip);
+  }
+
+  @Endpoint(r.login)
+  login(@Body() body: BodyOf<typeof r.login>, @Ip() ip: string): Promise<ResultOf<typeof r.login>> {
+    return this.auth.login(body.email, body.password, ip);
+  }
+
+  @Endpoint(r.refresh)
+  refresh(@Body() body: BodyOf<typeof r.refresh>): Promise<ResultOf<typeof r.refresh>> {
+    return this.auth.refresh(body.refreshToken);
+  }
+
+  @Endpoint(r.logout)
+  logout(@Body() body: BodyOf<typeof r.logout>, @Query() query: QueryOf<typeof r.logout>): Promise<void> {
+    return this.auth.logout(body.refreshToken, query.allDevices);
+  }
+
+  @Endpoint(r.verifyEmail)
+  verifyEmail(@Body() body: BodyOf<typeof r.verifyEmail>): Promise<void> {
+    return this.auth.verifyEmail(body.token);
+  }
+
+  @Endpoint(r.resendVerification)
+  resendVerification(@Body() body: BodyOf<typeof r.resendVerification>): Promise<void> {
+    return this.auth.resendVerification(body.email);
+  }
+
+  @Endpoint(r.forgotPassword)
+  forgotPassword(@Body() body: BodyOf<typeof r.forgotPassword>): Promise<void> {
+    return this.auth.forgotPassword(body.email);
+  }
+
+  @Endpoint(r.resetPassword)
+  resetPassword(@Body() body: BodyOf<typeof r.resetPassword>): Promise<void> {
+    return this.auth.resetPassword(body.token, body.password);
+  }
+
+  @Endpoint(r.changePassword)
+  changePassword(@CurrentUser() user: AuthUser, @Body() body: BodyOf<typeof r.changePassword>): Promise<void> {
+    return this.auth.changePassword(user, body.currentPassword, body.newPassword);
+  }
+}

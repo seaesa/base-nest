@@ -1,0 +1,4 @@
+[files]
+extend-exclude = ["pnpm-lock.yaml", "openapi.json", "src/generated/*", "prisma/migrations/*"]
+
+[default.extend-words]

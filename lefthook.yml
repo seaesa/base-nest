@@ -1,0 +1,35 @@
+# `lefthook install` once. Fast checks before a commit, the full gate before a push.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: secrets
+      run: gitleaks git --staged --no-banner --redact
+    - name: format
+      glob: '*.{ts,mts,cjs,mjs,json,md,yml,yaml}'
+      run: pnpm exec oxfmt --check {staged_files}
+    - name: lint
+      glob: '*.{ts,mts}'
+      run: pnpm exec oxlint {staged_files}
+    - name: typos
+      run: typos {staged_files}
+    - name: prisma
+      glob: 'prisma/**'
+      run: pnpm lint:db
+    - name: docker
+      glob: 'Dockerfile'
+      run: hadolint Dockerfile
+    - name: workflows
+      glob: '.github/workflows/*.yml'
+      run: actionlint
+
+commit-msg:
+  jobs:
+    - name: conventional commit
+      run: |
+        head -1 {1} | grep -Eq '^(feat|fix|refactor|perf|test|docs|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .{1,90}$' \
+          || { echo "Use a Conventional Commit header (type(scope): summary, 100 characters at most)."; exit 1; }
+
+pre-push:
+  jobs:
+    - name: check
+      run: mise run check
