@@ -1,0 +1,13 @@
+model StoredFile {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  ownerId     String   @map("owner_id") @db.Uuid
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name        String
+  contentType String   @map("content_type")
+  size        Int
+  storageKey  String   @map("storage_key")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([ownerId])
+  @@map("stored_files")
+}

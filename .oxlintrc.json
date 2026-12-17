@@ -320,16 +320,7 @@
       "excludeFiles": ["**/*.spec.ts"],
       "rules": {
         // One module writes and reads each table; the others call its service, so a rule lives in one place.
-        "repo/prisma-model-ownership": [
-          "error",
-          {
-            "owners": {
-              "user": ["src/modules/users/"],
-              "task": ["src/modules/tasks/"],
-              "storedFile": ["src/modules/files/"]
-            }
-          }
-        ]
+        "repo/prisma-model-ownership": "error"
       }
     }
   ],

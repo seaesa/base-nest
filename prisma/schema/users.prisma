@@ -1,0 +1,26 @@
+enum Role {
+  admin
+  manager
+  member
+}
+
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  email           String    @unique
+  fullName        String    @map("full_name")
+  hashedPassword  String    @map("hashed_password")
+  role            Role?
+  isActive        Boolean   @default(true) @map("is_active")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(3)
+  lastSeenAt      DateTime? @map("last_seen_at") @db.Timestamptz(3)
+  // The language the API writes this user's emails in.
+  locale          String    @default("en") @db.VarChar(8)
+  // Bumped when a password changes, a role narrows or an account is locked: older tokens stop working.
+  tokenVersion    Int       @default(0) @map("token_version")
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tasks           Task[]
+  files           StoredFile[]
+
+  @@map("users")
+}

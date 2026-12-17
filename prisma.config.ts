@@ -6,7 +6,7 @@ import { defineConfig } from 'prisma/config';
 if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
+  schema: 'prisma/schema',
   migrations: { path: 'prisma/migrations' },
   // Empty is fine for `prisma generate` (image build, CI) which needs no database.
   datasource: { url: process.env.DATABASE_URL ?? '' },

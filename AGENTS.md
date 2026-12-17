@@ -20,7 +20,7 @@ src/
                            auth · users · tasks (reference CRUD) · files · health
   worker/                  BullMQ processors (email, tasks + hourly scheduler)
   cli/                     export-openapi, create-user
-prisma/                    schema.prisma + migrations (each starts with lock/statement timeouts)
+prisma/                    schema/<module>.prisma (only that module writes its models) + migrations (each starts with lock/statement timeouts)
 test/                      e2e against the real app, Postgres, Redis and S3 (compose.yaml)
 openapi.json               the committed contract; CI fails when stale or on a breaking change
 ```
@@ -49,11 +49,10 @@ openapi.json               the committed contract; CI fails when stale or on a b
   There is no shared `domain/` folder: shared code lives with the module that owns its tables. Features
   that write the same tables are one context, one module folder with the features inside it.
   `config/ infra/ common/` never import `modules/`.
-- **Tables:** which module may use which is `MODULE_DEPS` in `.dependency-cruiser.cjs`. Each table
-  is queried only by its owner (`repo/prisma-model-ownership`); a relation reached through
-  `select`/`include`/`where`/`orderBy`/a nested write, or a table in raw SQL, counts as a query.
-  Another module's data: collect ids and call the owner's service once (join with a `Map`); filter
-  or sort by its columns in the owner, or in a read model listed under `readers` (read only).
+- **Tables:** which module may use which is `MODULE_DEPS` in `.dependency-cruiser.cjs`. A model lives in
+  `prisma/schema/<module>.prisma` and only that module writes it (`repo/prisma-model-ownership`:
+  create, update, delete, nested writes and raw SQL). Reads are free, so a screen joins in one
+  query; changing another module's table goes through that module's service.
 - **Jobs:** queue names and payloads in `infra/queue/queues.ts`; processors live only in
   `WorkerModule`. Jobs are idempotent (3 attempts, exponential backoff). Email always goes through
   the `email` queue, after the database write.

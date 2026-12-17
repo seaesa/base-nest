@@ -1,0 +1,12 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Conventions: uuid v7 ids, camelCase fields mapped to snake_case columns, plural table names,
+// timestamps with time zone.

@@ -1,0 +1,22 @@
+enum TaskStatus {
+  todo
+  doing
+  done
+}
+
+model Task {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  ownerId     String     @map("owner_id") @db.Uuid
+  owner       User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  description String     @default("")
+  status      TaskStatus @default(todo)
+  dueAt       DateTime?  @map("due_at") @db.Timestamptz(3)
+  remindedAt  DateTime?  @map("reminded_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([ownerId, createdAt(sort: Desc), id(sort: Desc)], map: "ix_tasks_owner_created")
+  @@index([dueAt], map: "ix_tasks_due")
+  @@map("tasks")
+}

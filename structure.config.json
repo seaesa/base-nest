@@ -30,7 +30,7 @@
       "why": "structural lint rules and their tests"
     },
     {
-      "files": "prisma/schema.prisma",
+      "files": "prisma/schema/*.prisma",
       "why": "the database schema"
     },
     {

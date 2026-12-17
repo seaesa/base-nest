@@ -1,7 +1,7 @@
 // Project rules that no published lint plugin covers. Loaded by `tools/lint/oxlint.base.json`
 // (`jsPlugins`) and scoped with `overrides` globs. This file is shared byte-for-byte by every repo
 // built from the same template (`pnpm sync:check`): repo-specific values go in rule options, never here.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const HOOK_NAME = /^use[A-Z0-9]/;
@@ -401,17 +401,18 @@ const commentHygiene = {
 };
 
 /**
- * Each Prisma model belongs to one module: only files under its owner paths may query it
- * (`db.tx.task.findMany`, `prisma.task.count`). Another module asks the owner's service instead,
- * so a table's rules (ownership checks, soft delete, events) live in one place. A join counts as a
- * query: a relation reached through `select`, `include`, `where`, `orderBy`, `_count` or a nested
- * write in `data`, and a table named in raw SQL (`FROM`, `JOIN`, `INSERT INTO`, `UPDATE`,
- * `DELETE FROM`). Relations and table names come from the Prisma schema.
- * Options: { owners: { model: [path prefix] }, readers: { path prefix: [model] } (read models: may
- * read those tables, never write them), clients: [name of the object holding the models],
- * clientTypes: [type names that mark a client; a parameter, property or variable typed with one,
- * or a variable set to a client, counts as a client too, so renaming `tx` does not hide a query],
- * schema: path of schema.prisma (default apps/api/prisma/schema.prisma, then prisma/schema.prisma) }.
+ * Each Prisma model belongs to one module, and only that module writes it. The schema is a folder
+ * with one file per module (`prisma/schema/tasks.prisma`): a model in `tasks.prisma` belongs to
+ * `<src>/modules/tasks/`; `schema.prisma` there holds the generator and datasource. Reading is free
+ * (a join, `include`, report SQL), so queries stay one statement; a write (`create`, `update`,
+ * `upsert`, `delete`, a nested write in `data`, `INSERT`/`UPDATE`/`DELETE` in raw SQL) outside the
+ * owner goes through the owner's service, so a table's rules live in one place.
+ * Options: { owners: { model: [extra path prefix] } (a writer outside the owning module, e.g. a
+ * seed), clients: [name of the object holding the models], clientTypes: [type names that mark a
+ * client; a parameter, property or variable typed with one, or a variable set to a client, counts
+ * as a client too, so renaming `tx` does not hide a write], schema: path of the schema folder
+ * (default apps/api/prisma/schema, then prisma/schema), modules: path prefix of the module folders
+ * (default: `src/modules/` beside the schema's `prisma/`) }.
  */
 const clientName = (node) => {
   if (node.type === 'Identifier') return node.name;
@@ -434,11 +435,15 @@ const WRITE_OPS = new Set([
 const NESTED_WRITES = new Set([...WRITE_OPS, 'connectOrCreate']);
 const RAW_SQL = new Set(['$queryRaw', '$executeRaw', '$queryRawUnsafe', '$executeRawUnsafe']);
 const SQL_TABLE = /\b(insert\s+into|update|delete\s+from|from|join)\s+"?(\w+)"?/giu;
-const SCHEMA_PATHS = ['apps/api/prisma/schema.prisma', 'prisma/schema.prisma'];
+const SCHEMA_PATHS = ['apps/api/prisma/schema', 'prisma/schema'];
 const lowerFirst = (name) => name.charAt(0).toLowerCase() + name.slice(1);
 
-/** Delegate name → { relations: field → delegate } plus SQL table name → delegate. */
-function parseSchema(text) {
+/** Delegate name → { relations: field → delegate }, SQL table name → delegate, delegate → module. */
+function parseSchema(files) {
+  const text = files.map(({ text: body }) => body).join('\n');
+  const moduleOf = new Map();
+  for (const { module, text: body } of files)
+    for (const [, name] of body.matchAll(/^model\s+(\w+)/gmu)) moduleOf.set(lowerFirst(name), module);
   const blocks = [...text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gmu)];
   const names = new Set(blocks.map(([, name]) => name));
   const models = new Map();
@@ -452,14 +457,22 @@ function parseSchema(text) {
     const table = /@@map\(\s*"(\w+)"\s*\)/u.exec(body)?.[1] ?? name;
     tables.set(table.toLowerCase(), lowerFirst(name));
   }
-  return { models, tables };
+  return { models, tables, moduleOf };
 }
 const schemas = new Map();
 function readSchema(option) {
-  const file = [option, ...SCHEMA_PATHS].find((candidate) => candidate && existsSync(candidate));
-  if (!file) return { models: new Map(), tables: new Map() };
-  if (!schemas.has(file)) schemas.set(file, parseSchema(readFileSync(file, 'utf8')));
-  return schemas.get(file);
+  const dir = [option, ...SCHEMA_PATHS].find((candidate) => candidate && existsSync(candidate));
+  if (!dir) return { models: new Map(), tables: new Map(), moduleOf: new Map(), dir: null };
+  if (!schemas.has(dir)) {
+    const files = readdirSync(dir)
+      .filter((name) => name.endsWith('.prisma'))
+      .map((name) => ({
+        module: name === 'schema.prisma' ? null : name.slice(0, -'.prisma'.length),
+        text: readFileSync(`${dir}/${name}`, 'utf8'),
+      }));
+    schemas.set(dir, { ...parseSchema(files), dir });
+  }
+  return schemas.get(dir);
 }
 
 const unwrap = (node) =>
@@ -563,13 +576,10 @@ const prismaModelOwnership = {
             type: 'object',
             additionalProperties: { type: 'array', items: { type: 'string' } },
           },
-          readers: {
-            type: 'object',
-            additionalProperties: { type: 'array', items: { type: 'string' } },
-          },
           clients: { type: 'array', items: { type: 'string' } },
           clientTypes: { type: 'array', items: { type: 'string' } },
           schema: { type: 'string' },
+          modules: { type: 'string' },
         },
         additionalProperties: false,
       },
@@ -578,10 +588,10 @@ const prismaModelOwnership = {
   create(context) {
     const {
       owners = {},
-      readers = {},
       clients: clientNames = ['tx', 'prisma'],
       clientTypes = ['Tx', 'PrismaTx', 'PrismaService', 'PrismaClient', 'TransactionClient'],
       schema: schemaPath,
+      modules,
     } = firstOption(context);
     const clients = new Set(clientNames);
     const typedClient = (annotation) => {
@@ -592,24 +602,26 @@ const prismaModelOwnership = {
     };
     const file = toPosix(context.filename);
     const schema = readSchema(schemaPath);
-    const reads = new Set(Object.entries(readers).flatMap(([prefix, models]) => (file.includes(prefix) ? models : [])));
+    const root = schema.dir && path.dirname(path.dirname(schema.dir));
+    const moduleRoot = modules ?? (root && root !== '.' ? `${root}/src/modules/` : 'src/modules/');
+    const ownersOf = (model) => {
+      const module = schema.moduleOf.get(model);
+      return [...(module ? [`${moduleRoot}${module}/`] : []), ...(owners[model] ?? [])];
+    };
     const check = (node, model, writes) => {
-      const allowed = owners[model];
-      if (!allowed) {
+      if (!writes) return;
+      const allowed = ownersOf(model);
+      if (allowed.length === 0) {
         context.report({
           node,
-          message: `The "${model}" table has no owner. Add it to repo/prisma-model-ownership owners in .oxlintrc.json.`,
+          message: `The "${model}" table has no owner. Put its model in prisma/schema/<module>.prisma.`,
         });
         return;
       }
       if (allowed.some((prefix) => file.includes(prefix))) return;
-      if (!writes && reads.has(model)) return;
-      const how = reads.has(model)
-        ? 'This read model may only read it'
-        : "Call that module's service instead of querying it here";
       context.report({
         node,
-        message: `The "${model}" table belongs to ${allowed.join(', ')}. ${how}.`,
+        message: `Only ${allowed.join(', ')} writes the "${model}" table. Call that module's service (or its api/) to change it; reading it here is fine.`,
       });
     };
     const named = new Map();
