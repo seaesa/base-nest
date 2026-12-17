@@ -403,14 +403,152 @@ const commentHygiene = {
 /**
  * Each Prisma model belongs to one module: only files under its owner paths may query it
  * (`db.tx.task.findMany`, `prisma.task.count`). Another module asks the owner's service instead,
- * so a table's rules (ownership checks, soft delete, events) live in one place.
- * Options: { owners: { model: [path prefix] }, clients: [name of the object holding the models] }.
+ * so a table's rules (ownership checks, soft delete, events) live in one place. A join counts as a
+ * query: a relation reached through `select`, `include`, `where`, `orderBy`, `_count` or a nested
+ * write in `data`, and a table named in raw SQL (`FROM`, `JOIN`, `INSERT INTO`, `UPDATE`,
+ * `DELETE FROM`). Relations and table names come from the Prisma schema.
+ * Options: { owners: { model: [path prefix] }, readers: { path prefix: [model] } (read models: may
+ * read those tables, never write them), clients: [name of the object holding the models],
+ * schema: path of schema.prisma (default apps/api/prisma/schema.prisma, then prisma/schema.prisma) }.
  */
 const clientName = (node) => {
   if (node.type === 'Identifier') return node.name;
   if (node.type === 'MemberExpression' && !node.computed) return node.property.name;
   return null;
 };
+
+const WRITE_OPS = new Set([
+  'create',
+  'createMany',
+  'createManyAndReturn',
+  'update',
+  'updateMany',
+  'updateManyAndReturn',
+  'upsert',
+  'delete',
+  'deleteMany',
+]);
+// `connect`, `disconnect` and `set` only change a foreign key; the other table is not touched.
+const NESTED_WRITES = new Set([...WRITE_OPS, 'connectOrCreate']);
+const RAW_SQL = new Set(['$queryRaw', '$executeRaw', '$queryRawUnsafe', '$executeRawUnsafe']);
+const SQL_TABLE = /\b(insert\s+into|update|delete\s+from|from|join)\s+"?(\w+)"?/giu;
+const SCHEMA_PATHS = ['apps/api/prisma/schema.prisma', 'prisma/schema.prisma'];
+const lowerFirst = (name) => name.charAt(0).toLowerCase() + name.slice(1);
+
+/** Delegate name → { relations: field → delegate } plus SQL table name → delegate. */
+function parseSchema(text) {
+  const blocks = [...text.matchAll(/^model\s+(\w+)\s*\{([\s\S]*?)^\}/gmu)];
+  const names = new Set(blocks.map(([, name]) => name));
+  const models = new Map();
+  const tables = new Map();
+  for (const [, name, body] of blocks) {
+    const relations = new Map();
+    for (const [, field, type] of body.matchAll(/^\s+(\w+)\s+(\w+)(?:\[\])?\??/gmu)) {
+      if (names.has(type)) relations.set(field, lowerFirst(type));
+    }
+    models.set(lowerFirst(name), relations);
+    const table = /@@map\(\s*"(\w+)"\s*\)/u.exec(body)?.[1] ?? name;
+    tables.set(table.toLowerCase(), lowerFirst(name));
+  }
+  return { models, tables };
+}
+const schemas = new Map();
+function readSchema(option) {
+  const file = [option, ...SCHEMA_PATHS].find((candidate) => candidate && existsSync(candidate));
+  if (!file) return { models: new Map(), tables: new Map() };
+  if (!schemas.has(file)) schemas.set(file, parseSchema(readFileSync(file, 'utf8')));
+  return schemas.get(file);
+}
+
+const unwrap = (node) =>
+  node && ['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression'].includes(node.type)
+    ? unwrap(node.expression)
+    : node;
+const keyName = (prop) => (prop.key?.type === 'Identifier' ? prop.key.name : String(prop.key?.value ?? ''));
+
+/** The model behind `tx.trip` / `this.db.tx.trip`, or null. */
+function delegateOf(node, clients) {
+  if (node?.type !== 'MemberExpression' || node.computed) return null;
+  if (node.property.type !== 'Identifier' || node.property.name.startsWith('$')) return null;
+  return clients.includes(clientName(node.object)) ? node.property.name : null;
+}
+
+/** Same-file constants an argument may point at (`select: runSelect`, `...base.select`). */
+function makeResolver(named) {
+  const resolve = (raw) => {
+    const node = unwrap(raw);
+    if (node?.type === 'Identifier') return named.has(node.name) ? resolve(named.get(node.name)) : null;
+    if (node?.type === 'MemberExpression' && !node.computed) {
+      const host = resolve(node.object);
+      const prop = host?.properties?.find((p) => p.type === 'Property' && keyName(p) === node.property.name);
+      return prop ? resolve(prop.value) : null;
+    }
+    return node;
+  };
+  return resolve;
+}
+
+/** Properties of an object argument, spreads of known constants flattened in. */
+function propsOf(node, resolve) {
+  const object = resolve(node);
+  if (object?.type !== 'ObjectExpression') return [];
+  return object.properties.flatMap((prop) =>
+    prop.type === 'SpreadElement' ? propsOf(prop.argument, resolve) : [prop],
+  );
+}
+
+const ARG_MODES = new Map([
+  ['select', 'select'],
+  ['include', 'select'],
+  ['where', 'where'],
+  ['cursor', 'where'],
+  ['orderBy', 'where'],
+  ['data', 'data'],
+  ['create', 'data'],
+  ['update', 'data'],
+]);
+const PASS_THROUGH = new Set(['AND', 'OR', 'NOT', 'some', 'every', 'none', 'is', 'isNot']);
+
+/** Walks one Prisma query argument and reports every relation it reaches. */
+function makeWalker({ schema, resolve, check }) {
+  const walk = (node, model, mode) => {
+    const value = resolve(node);
+    if (value?.type === 'ArrayExpression') {
+      for (const item of value.elements) walk(item, model, mode);
+      return;
+    }
+    for (const prop of propsOf(node, resolve)) visit(prop, model, mode);
+  };
+  const followRelation = (prop, target, mode) => {
+    if (mode === 'select') return walk(prop.value, target, 'args');
+    if (mode !== 'data') return walk(prop.value, target, mode);
+    for (const op of propsOf(prop.value, resolve)) walk(op.value, target, 'data');
+  };
+  const visit = (prop, model, mode) => {
+    const key = keyName(prop);
+    if (mode === 'args') {
+      if (ARG_MODES.has(key)) walk(prop.value, model, ARG_MODES.get(key));
+      return;
+    }
+    if (key === '_count') return walk(prop.value, model, 'args');
+    if (PASS_THROUGH.has(key)) return walk(prop.value, model, mode);
+    const target = schema.models.get(model)?.get(key);
+    if (!target) return;
+    const writes = mode === 'data' && propsOf(prop.value, resolve).some((p) => NESTED_WRITES.has(keyName(p)));
+    if (mode !== 'data' || writes) check(prop.key, target, writes);
+    followRelation(prop, target, mode);
+  };
+  return walk;
+}
+
+/** Tables a raw SQL template names, with whether the statement writes them. */
+function sqlTables(quasi, tables) {
+  const text = quasi.quasis.map((part) => part.value.cooked ?? part.value.raw).join(' ');
+  return [...text.matchAll(SQL_TABLE)].flatMap(([, verb, table]) => {
+    const model = tables.get(table.toLowerCase());
+    return model ? [{ model, writes: !/^(from|join)$/iu.test(verb) }] : [];
+  });
+}
 
 const prismaModelOwnership = {
   meta: {
@@ -423,33 +561,64 @@ const prismaModelOwnership = {
             type: 'object',
             additionalProperties: { type: 'array', items: { type: 'string' } },
           },
+          readers: {
+            type: 'object',
+            additionalProperties: { type: 'array', items: { type: 'string' } },
+          },
           clients: { type: 'array', items: { type: 'string' } },
+          schema: { type: 'string' },
         },
         additionalProperties: false,
       },
     ],
   },
   create(context) {
-    const { owners = {}, clients = ['tx', 'prisma'] } = firstOption(context);
+    const { owners = {}, readers = {}, clients = ['tx', 'prisma'], schema: schemaPath } = firstOption(context);
     const file = toPosix(context.filename);
-    return {
-      MemberExpression(node) {
-        if (node.computed || node.property.type !== 'Identifier') return;
-        const model = node.property.name;
-        if (model.startsWith('$') || !clients.includes(clientName(node.object))) return;
-        const allowed = owners[model];
-        if (!allowed) {
-          context.report({
-            node: node.property,
-            message: `The "${model}" table has no owner. Add it to repo/prisma-model-ownership owners in .oxlintrc.json.`,
-          });
-          return;
-        }
-        if (allowed.some((prefix) => file.includes(prefix))) return;
+    const schema = readSchema(schemaPath);
+    const reads = new Set(Object.entries(readers).flatMap(([prefix, models]) => (file.includes(prefix) ? models : [])));
+    const check = (node, model, writes) => {
+      const allowed = owners[model];
+      if (!allowed) {
         context.report({
-          node: node.property,
-          message: `The "${model}" table belongs to ${allowed.join(', ')}. Call that module's service instead of querying it here.`,
+          node,
+          message: `The "${model}" table has no owner. Add it to repo/prisma-model-ownership owners in .oxlintrc.json.`,
         });
+        return;
+      }
+      if (allowed.some((prefix) => file.includes(prefix))) return;
+      if (!writes && reads.has(model)) return;
+      const how = reads.has(model)
+        ? 'This read model may only read it'
+        : "Call that module's service instead of querying it here";
+      context.report({
+        node,
+        message: `The "${model}" table belongs to ${allowed.join(', ')}. ${how}.`,
+      });
+    };
+    const named = new Map();
+    const queries = [];
+    return {
+      VariableDeclarator(node) {
+        if (node.id.type === 'Identifier' && node.init) named.set(node.id.name, node.init);
+      },
+      MemberExpression(node) {
+        const model = delegateOf(node, clients);
+        if (!model) return;
+        const op = node.parent?.type === 'MemberExpression' ? node.parent.property?.name : undefined;
+        check(node.property, model, WRITE_OPS.has(op));
+        const call = node.parent?.parent;
+        if (call?.type === 'CallExpression' && call.callee === node.parent && call.arguments[0])
+          queries.push({ arg: call.arguments[0], model });
+      },
+      TaggedTemplateExpression(node) {
+        const name = node.tag.type === 'MemberExpression' ? node.tag.property.name : node.tag.name;
+        if (!RAW_SQL.has(name) && name !== 'sql') return;
+        for (const { model, writes } of sqlTables(node.quasi, schema.tables)) check(node, model, writes);
+      },
+      'Program:exit'() {
+        const walk = makeWalker({ schema, resolve: makeResolver(named), check });
+        for (const { arg, model } of queries) walk(arg, model, 'args');
       },
     };
   },

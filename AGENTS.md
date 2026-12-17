@@ -44,6 +44,11 @@ openapi.json               the committed contract; CI fails when stale or on a b
   --create-only`, put the timeout header first, `pnpm db:check`, then apply. Timestamps `Timestamptz(3)`.
 - **Modules:** a module uses another only through its `*.module.ts` and `*.service.ts`
   (dependency-cruiser). `config/ infra/ common/` never import `modules/`.
+- **Tables:** which module may use which is `MODULE_DEPS` in `.dependency-cruiser.cjs`. Each table
+  is queried only by its owner (`repo/prisma-model-ownership`); a relation reached through
+  `select`/`include`/`where`/`orderBy`/a nested write, or a table in raw SQL, counts as a query.
+  Another module's data: collect ids and call the owner's service once (join with a `Map`); filter
+  or sort by its columns in the owner, or in a read model listed under `readers` (read only).
 - **Jobs:** queue names and payloads in `infra/queue/queues.ts`; processors live only in
   `WorkerModule`. Jobs are idempotent (3 attempts, exponential backoff). Email always goes through
   the `email` queue, after the database write.
