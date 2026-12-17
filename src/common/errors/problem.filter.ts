@@ -1,4 +1,4 @@
-import { STATUS_CODES } from 'node:http';
+import { METHODS, STATUS_CODES } from 'node:http';
 
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -45,7 +45,8 @@ export class ProblemFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();
     const response = http.getResponse<Response>();
-    const failure = failureOf(exception);
+    const path = pathOf(request);
+    const failure = methodNotAllowed(exception, path, request.app.router.stack) ?? failureOf(exception);
     if (failure.status >= SERVER_ERROR) {
       this.logger.error(exception);
     }
@@ -54,7 +55,7 @@ export class ProblemFilter implements ExceptionFilter {
       title: STATUS_CODES[failure.status] ?? 'Error',
       status: failure.status,
       detail: failure.detail,
-      instance: request.path,
+      instance: path,
       code: failure.code,
       ...(failure.errors ? { errors: failure.errors } : {}),
       ...(typeof request.id === 'string' ? { requestId: request.id } : {}),
@@ -66,6 +67,48 @@ export class ProblemFilter implements ExceptionFilter {
       .send(JSON.stringify(body));
   }
 }
+
+/**
+ * Express answers a known path with an unlisted method as "not found"; the route table says the
+ * path exists, so the answer is 405 with the methods it does take (RFC 9110 §15.5.6).
+ */
+function methodNotAllowed(exception: unknown, path: string, stack: readonly unknown[]): Failure | undefined {
+  if (!(exception instanceof HttpException) || exception.getStatus() !== NOT_FOUND) return undefined;
+  if (exception instanceof AppException) return undefined;
+  const methods = new Set<string>();
+  for (const layer of stack) {
+    if (!isRouteLayer(layer) || !layer.match(path)) continue;
+    for (const method of takenBy(layer)) methods.add(method.toUpperCase());
+  }
+  if (methods.size === 0) return undefined;
+  if (methods.has('GET')) methods.add('HEAD');
+  return {
+    status: HttpStatus.METHOD_NOT_ALLOWED,
+    code: 'http_error', // the same code base-python's 405 carries
+    detail: 'This path does not take that method.',
+    headers: { Allow: [...methods].toSorted().join(', ') },
+  };
+}
+
+interface RouteLayer {
+  route: { methods: Record<string, boolean> };
+  match: (path: string) => unknown;
+}
+
+/** A route taking every method is a catch-all (Nest's 404 handler), not the path's own. */
+function takenBy(layer: RouteLayer): string[] {
+  const taken = Object.keys(layer.route.methods);
+  return taken.length >= METHODS.length ? [] : taken;
+}
+
+function isRouteLayer(layer: unknown): layer is RouteLayer {
+  return typeof layer === 'object' && layer !== null && 'route' in layer && 'match' in layer && Boolean(layer.route);
+}
+
+/** The full request path: `request.path` drops the prefix a mounted handler (Nest's 404) sits under. */
+const pathOf = (request: Request): string => new URL(request.originalUrl, 'http://local').pathname;
+
+const NOT_FOUND: number = HttpStatus.NOT_FOUND;
 
 /** Widened so a plain number compares with it without mixing enum types. */
 const SERVER_ERROR: number = HttpStatus.INTERNAL_SERVER_ERROR;

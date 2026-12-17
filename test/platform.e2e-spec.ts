@@ -32,6 +32,12 @@ describe('platform', () => {
     expect([res.status, res.body.status]).toEqual([404, 404]);
   });
 
+  it('answers a method a path does not take with 405 and Allow', async () => {
+    const res = await t.http().put('/api/v1/health').expect(405);
+    expect(res.headers.allow).toBe('GET, HEAD');
+    expect(res.body).toMatchObject({ status: 405, instance: '/api/v1/health' });
+  });
+
   it('serves the OpenAPI document and metrics', async () => {
     const doc = await t.http().get('/openapi.json').expect(200);
     expect(doc.body.paths['/api/v1/tasks']).toBeDefined();

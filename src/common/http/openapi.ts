@@ -15,6 +15,9 @@ function dateAsString(context: { zodSchema: z.core.$ZodTypes; jsonSchema: z.core
     context.jsonSchema.type = 'string';
     context.jsonSchema.format = 'date-time';
   }
+  // zod checks an email with its own pattern; `format: email` would let a client refuse what the API accepts.
+  if (context.jsonSchema.format === 'email' && context.jsonSchema.pattern !== undefined)
+    delete context.jsonSchema.format;
 }
 
 const REF_PREFIX = '#/components/schemas/';
@@ -97,7 +100,7 @@ function operationOf(
 ): Json {
   const success = route.status ?? (route.response ? HttpStatus.OK : HttpStatus.NO_CONTENT);
   const errors = Object.fromEntries(
-    ERROR_STATUSES.map((status) => [
+    [...ERROR_STATUSES, ...(route.errors ?? []).map(String)].map((status) => [
       status,
       { description: 'Problem details', content: { 'application/problem+json': { schema: problem } } },
     ]),

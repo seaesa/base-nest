@@ -81,7 +81,13 @@ mise run check                  # everything CI runs
 (`tools/ast-grep`) · file layout · env documented · cspell · justified disables · jscpd · type-coverage
 99% strict · tsc (TypeScript 7) · dependency-cruiser layers (no DB access from controllers) · knip ·
 prisma-lint · gitleaks · hadolint · shellcheck · actionlint · zizmor · migrations in sync + squawk ·
-openapi.json current + oasdiff breaking vs `main` · vitest with 85% coverage. Commits follow
+openapi.json current + oasdiff breaking vs `main` (a doc-only fix that matches what the API already did
+goes, with its reason, into `openapi.breaking-ignore`; a real break goes to `/api/v2`) · vitest with 85% coverage. Commits follow
 commitlint (Conventional Commits, scope = a module or src folder). `mise run audit` checks dependencies for CVEs.
+
+CI also runs `mise run test:diff` (changed lines ≥ 90% covered, on PRs) and `mise run fuzz`
+(Schemathesis on a running build: every operation with valid and invalid input; a check switched off
+for one operation in `schemathesis.toml` says why). `mise run mutate` (Stryker) runs weekly.
+The contract must say what validation does: text that is trimmed and required uses `filledText()`.
 
 Done = `mise run check` green.

@@ -47,6 +47,9 @@ jobs:
       - name: Test database URL for db:check
         run: grep '^DATABASE_URL=' .env.test >> "$GITHUB_ENV"
       - run: mise run check
+      - if: github.event_name == 'pull_request'
+        run: mise run test:diff
+      - run: mise run fuzz
       - run: mise run audit
       - name: Docker image builds
         run: docker build -t base-nest:ci .

@@ -28,9 +28,12 @@
     "quasis",
     "rustfs",
     "sadd",
+    "Schemathesis",
+    "schemathesis",
     "sgconfig",
     "smembers",
     "stringbool",
+    "Stryker",
     "swcrc",
     "tsgolint",
     "zizmor"

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { permissionSchema, roleSchema } from '@/common/auth/permissions';
+import { filledText } from '@/common/http/filled-text';
 import { pageQuerySchema, pageSchema } from '@/common/http/pagination';
 
 const NAME_MAX = 255;
@@ -12,7 +13,7 @@ export const emailSchema = z
   .max(NAME_MAX)
   .transform((value) => value.toLowerCase());
 export const passwordSchema = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
-const fullNameSchema = z.string().trim().min(1).max(NAME_MAX);
+const fullNameSchema = filledText().max(NAME_MAX);
 
 /** Whether a person can sign in: invited until their first sign-in, locked by an admin. */
 const ACCESS = ['active', 'invited', 'locked'] as const;
@@ -54,7 +55,7 @@ export const userAdminUpdateSchema = z
 export type UserAdminUpdate = z.output<typeof userAdminUpdateSchema>;
 
 export const userFilterSchema = pageQuerySchema.extend({
-  q: z.string().trim().min(1).optional(),
+  q: filledText().optional(),
   role: roleSchema.optional(),
   access: accessSchema.optional(),
 });

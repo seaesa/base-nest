@@ -29,9 +29,21 @@ node dist/cli/export-openapi.js "$tmp" >/dev/null
 diff -q openapi.json "$tmp" || { echo "openapi.json is stale: run pnpm openapi"; exit 1; }
 if git cat-file -e origin/main:openapi.json 2>/dev/null; then
   git show origin/main:openapi.json > "$tmp"
-  oasdiff breaking "$tmp" openapi.json --fail-on ERR
+  oasdiff breaking "$tmp" openapi.json --fail-on ERR --err-ignore openapi.breaking-ignore
 fi
 '''
+
+[tasks."test:diff"]
+description = "Lines changed against main are covered (run after pnpm test)"
+run = "uvx diff-cover@9.7.2 coverage/cobertura-coverage.xml --compare-branch=origin/main --fail-under=90"
+
+[tasks.fuzz]
+description = "Schemathesis against a running build: every operation, valid and invalid input"
+run = "pnpm -s build && bash scripts/fuzz.sh"
+
+[tasks.mutate]
+description = "Stryker: changes the code and checks a test fails (slow, weekly in CI)"
+run = "pnpm exec stryker run"
 
 [tasks.audit]
 description = "Known vulnerabilities in the locked dependencies"

@@ -32,6 +32,8 @@ export interface Route<
   response?: Response;
   /** Documented only: the body is read by an interceptor (file uploads). */
   multipart?: Record<string, 'file' | 'string'>;
+  /** Problem statuses this route answers beyond the ones every route documents. */
+  errors?: readonly HttpStatus[];
 }
 
 export function defineRoute<

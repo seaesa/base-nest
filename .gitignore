@@ -5,3 +5,8 @@ src/generated/
 .env
 *.log
 .DS_Store
+
+# Stryker
+reports/
+.stryker-tmp/
+.schemathesis/

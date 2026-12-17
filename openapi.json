@@ -318,7 +318,12 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "default": "false",
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
             }
           }
         ],
@@ -996,6 +1001,26 @@
               }
             }
           },
+          "413": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Problem details",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -1372,7 +1397,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "minLength": 1
+              "pattern": "\\S"
             }
           },
           {
@@ -2045,7 +2070,7 @@
             "required": false,
             "schema": {
               "type": "string",
-              "minLength": 1
+              "pattern": "\\S"
             }
           },
           {
@@ -2692,7 +2717,6 @@
           "email": {
             "type": "string",
             "maxLength": 255,
-            "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           }
         },
@@ -2706,7 +2730,6 @@
           "email": {
             "type": "string",
             "maxLength": 255,
-            "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "password": {
@@ -2766,13 +2789,12 @@
           "email": {
             "type": "string",
             "maxLength": 255,
-            "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "fullName": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 255
+            "maxLength": 255,
+            "pattern": "\\S"
           },
           "password": {
             "type": "string",
@@ -2995,8 +3017,8 @@
         "properties": {
           "title": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "pattern": "\\S"
           },
           "description": {
             "default": "",
@@ -3018,8 +3040,8 @@
         "properties": {
           "title": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 200
+            "maxLength": 200,
+            "pattern": "\\S"
           },
           "description": {
             "type": "string",
@@ -3048,13 +3070,12 @@
           "email": {
             "type": "string",
             "maxLength": 255,
-            "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "fullName": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 255
+            "maxLength": 255,
+            "pattern": "\\S"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -3084,7 +3105,6 @@
           },
           "email": {
             "type": "string",
-            "format": "email",
             "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
           },
           "fullName": {
@@ -3196,8 +3216,8 @@
         "properties": {
           "fullName": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 255
+            "maxLength": 255,
+            "pattern": "\\S"
           },
           "role": {
             "$ref": "#/components/schemas/Role"
@@ -3212,8 +3232,8 @@
         "properties": {
           "fullName": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 255
+            "maxLength": 255,
+            "pattern": "\\S"
           }
         }
       }

@@ -1,0 +1,19 @@
+# Breaking changes oasdiff may let through, one line per change (METHOD PATH message).
+# Only for a documentation fix that matches what the API already did; a real break goes to /api/v2.
+# 2026-12-17: `allDevices` only ever took true/false (other values got 422), now documented as an enum.
+POST /api/v1/auth/logout the `query` request parameter `allDevices` was restricted to a list of enum values
+# 2026-12-17: emails keep the pattern zod checks; `format: email` disagreed with it and is dropped.
+GET /api/v1/users the `items/items/email` response's property `format` changed from `email` to `none` for status `200`
+POST /api/v1/users the `email` response's property `format` changed from `email` to `none` for status `201`
+GET /api/v1/users/me the `email` response's property `format` changed from `email` to `none` for status `200`
+PATCH /api/v1/users/me the `email` response's property `format` changed from `email` to `none` for status `200`
+PATCH /api/v1/users/{userId} the `email` response's property `format` changed from `email` to `none` for status `200`
+# 2026-12-17: text that is trimmed and must not be empty always refused blank input; the `\S` pattern now says so.
+POST /api/v1/auth/register added the pattern `\S` to the request property `fullName`
+GET /api/v1/tasks added the pattern `\S` to the `query` request parameter `q`
+POST /api/v1/tasks added the pattern `\S` to the request property `title`
+PATCH /api/v1/tasks/{taskId} added the pattern `\S` to the request property `title`
+GET /api/v1/users added the pattern `\S` to the `query` request parameter `q`
+POST /api/v1/users added the pattern `\S` to the request property `fullName`
+PATCH /api/v1/users/me added the pattern `\S` to the request property `fullName`
+PATCH /api/v1/users/{userId} added the pattern `\S` to the request property `fullName`

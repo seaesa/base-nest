@@ -16,6 +16,7 @@ export const filesRoutes = {
     status: HttpStatus.CREATED,
     summary: 'Upload one file (multipart field `file`)',
     multipart: { file: 'file' },
+    errors: [HttpStatus.PAYLOAD_TOO_LARGE, HttpStatus.UNSUPPORTED_MEDIA_TYPE],
     response: fileReadSchema,
   }),
   download: defineRoute({

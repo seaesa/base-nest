@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { filledText } from '@/common/http/filled-text';
 import { pageQuerySchema, pageSchema } from '@/common/http/pagination';
 import type { TaskStatus } from '@/generated/prisma/enums';
 
@@ -22,7 +23,7 @@ export const taskReadSchema = z
   })
   .meta({ id: 'TaskRead' });
 
-const titleSchema = z.string().trim().min(1).max(TITLE_MAX);
+const titleSchema = filledText().max(TITLE_MAX);
 const descriptionSchema = z.string().max(DESCRIPTION_MAX);
 
 export const taskCreateSchema = z
@@ -47,7 +48,7 @@ export type TaskUpdate = z.output<typeof taskUpdateSchema>;
 
 export const taskFilterSchema = pageQuerySchema.extend({
   status: taskStatusSchema.optional(),
-  q: z.string().trim().min(1).optional(),
+  q: filledText().optional(),
   ownerId: z.uuid().optional().describe('Someone else’s tasks; needs `tasks:read-all`'),
 });
 export type TaskFilter = z.output<typeof taskFilterSchema>;

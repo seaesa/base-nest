@@ -13,7 +13,13 @@ export const loginSchema = z
   .meta({ id: 'LoginRequest' });
 
 export const refreshSchema = z.object({ refreshToken: z.string().min(1) }).meta({ id: 'RefreshRequest' });
-export const logoutQuerySchema = z.object({ allDevices: z.stringbool().default(false) });
+// An explicit enum, so the document lists the two values the endpoint accepts.
+export const logoutQuerySchema = z.object({
+  allDevices: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+});
 export const tokenSchema = z.object({ token: z.string().min(1) }).meta({ id: 'TokenRequest' });
 export const emailRequestSchema = z.object({ email: emailSchema }).meta({ id: 'EmailRequest' });
 

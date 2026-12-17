@@ -72,6 +72,8 @@
     "@commitlint/types": "21.3.0",
     "@cspell/dict-vi-vn": "3.0.8",
     "@nestjs/testing": "12.6.0",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.22",
     "@types/compression": "1.8.1",

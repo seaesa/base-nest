@@ -17,7 +17,10 @@ function answer(exception: unknown): { status: number; body: Record<string, unkn
     send: (text: string) => ((sent.body = JSON.parse(text)), response),
   };
   const host = {
-    switchToHttp: () => ({ getRequest: () => ({ path: '/x' }), getResponse: () => response }),
+    switchToHttp: () => ({
+      getRequest: () => ({ originalUrl: '/x?q=1', app: { router: { stack: [] } } }),
+      getResponse: () => response,
+    }),
   } as unknown as ArgumentsHost;
   new ProblemFilter().catch(exception, host);
   return sent;
