@@ -6,6 +6,7 @@ import { hash } from 'argon2';
 import type { AuthUser } from '@/common/auth/auth-user';
 import { permissionsFor } from '@/common/auth/permissions';
 import { AppException } from '@/common/errors/app.exception';
+import { type Locale, storedLocale } from '@/common/http/locale';
 import { pageWindow } from '@/common/http/pagination';
 import type { Prisma, User } from '@/generated/prisma/client';
 import { PrismaService } from '@/infra/prisma/prisma.service';
@@ -19,6 +20,12 @@ interface NewUser {
   email: string;
   fullName: string;
   password: string;
+  locale?: Locale;
+}
+
+export interface Recipient {
+  email: string;
+  locale: Locale;
 }
 
 /** Public API of the users module. Other modules use this, never the `user` table. */
@@ -34,14 +41,14 @@ export class UsersService {
     return this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   }
 
-  /** Addresses of active accounts, for modules that email their users. */
-  async emails(ids: readonly string[]): Promise<Map<string, string>> {
+  /** Address and language of active accounts, for modules that email their users. */
+  async recipients(ids: readonly string[]): Promise<Map<string, Recipient>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.user.findMany({
       where: { id: { in: [...new Set(ids)] }, isActive: true },
-      select: { id: true, email: true },
+      select: { id: true, email: true, locale: true },
     });
-    return new Map(rows.map((row) => [row.id, row.email]));
+    return new Map(rows.map((row) => [row.id, { email: row.email, locale: storedLocale(row.locale) }]));
   }
 
   async list(filter: UserFilter): Promise<{ items: User[]; total: number }> {
@@ -62,6 +69,7 @@ export class UsersService {
           fullName: input.fullName,
           hashedPassword: await hash(input.password),
           role: 'member',
+          ...(input.locale && { locale: input.locale }),
         },
       });
     } catch (error) {

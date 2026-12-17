@@ -27,6 +27,20 @@ describe('auth', () => {
     expect(again.body.code).toBe('invalid_token');
   });
 
+  it("writes the verification email in the client's language, with the name escaped", async () => {
+    await t
+      .http()
+      .post(`${API}/register`)
+      .set('Accept-Language', 'vi-VN,vi;q=0.9,en;q=0.5')
+      .send({ email: 'an@example.com', fullName: '<b>An</b>', password: PASSWORD })
+      .expect(201);
+    const mail = (await t.emails()).findLast((email) => email.to === 'an@example.com');
+    expect(mail?.subject).toBe('Xác nhận địa chỉ email');
+    expect(mail?.html).toContain('lang="vi"');
+    expect(mail?.html).not.toContain('<b>An</b>');
+    expect(mail?.text).toContain('<b>An</b>');
+  });
+
   it('refuses a taken email on the field', async () => {
     await signUp(t, 'ann@example.com');
     const res = await t

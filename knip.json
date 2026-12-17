@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["src/main.ts", "src/worker.ts", "src/cli/*.ts", "test/**/*.e2e-spec.ts", "tools/**/*.mjs"],
-  "project": ["src/**/*.ts", "test/**/*.ts", "tools/**/*.mjs"],
-  "ignoreDependencies": ["pino-pretty", "@prisma/client", "@commitlint/cli"]
+  "project": ["src/**/*.{ts,tsx}", "test/**/*.ts", "tools/**/*.mjs"],
+  "ignoreDependencies": ["pino-pretty", "@prisma/client", "@commitlint/cli", "react-dom"]
 }

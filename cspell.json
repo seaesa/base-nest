@@ -34,5 +34,12 @@
     "swcrc",
     "tsgolint",
     "zizmor"
+  ],
+  "import": ["@cspell/dict-vi-vn/cspell-ext.json"],
+  "overrides": [
+    {
+      "filename": ["src/modules/*/*-emails.ts", "test/*.e2e-spec.ts"],
+      "language": "en-GB,en,vi"
+    }
   ]
 }

@@ -5,6 +5,7 @@ import type { Queue } from 'bullmq';
 
 import type { AuthUser } from '@/common/auth/auth-user';
 import { AppException } from '@/common/errors/app.exception';
+import { type Locale, storedLocale } from '@/common/http/locale';
 import { AppConfig } from '@/config/app-config';
 import type { User } from '@/generated/prisma/client';
 import { QUEUE, type EmailJob } from '@/infra/queue/queues';
@@ -13,6 +14,8 @@ import { UsersService } from '@/modules/users/users.service';
 import { resetPasswordEmail, verifyEmail } from './auth-emails';
 import { RateLimiterService } from './rate-limiter.service';
 import { type TokenPair, TokensService } from './tokens.service';
+
+const recipientOf = (user: User) => ({ email: user.email, fullName: user.fullName, locale: storedLocale(user.locale) });
 
 /** Verified against when the email is unknown, so both cases take the same time. */
 const DUMMY_HASH = hash('not-a-real-password');
@@ -28,7 +31,10 @@ export class AuthService {
     @InjectQueue(QUEUE.email) private readonly emails: Queue<EmailJob>,
   ) {}
 
-  async register(input: { email: string; fullName: string; password: string }, ip: string): Promise<TokenPair> {
+  async register(
+    input: { email: string; fullName: string; password: string; locale: Locale },
+    ip: string,
+  ): Promise<TokenPair> {
     if (!this.config.get('SELF_REGISTRATION_ENABLED')) throw AppException.forbidden('Registration is closed');
     await this.limiter.hit(`register:${ip}`, this.config.get('RATE_LIMIT_REGISTER_ATTEMPTS'));
     const user = await this.users.create(input);
@@ -100,13 +106,13 @@ export class AuthService {
   async sendPasswordLink(user: User): Promise<void> {
     const token = await this.tokens.emailToken(user, 'reset-password');
     const link = this.config.get('RESET_PASSWORD_URL').replace('{token}', encodeURIComponent(token));
-    await this.emails.add('send', resetPasswordEmail(user.email, user.fullName, link));
+    await this.emails.add('send', await resetPasswordEmail(recipientOf(user), link));
   }
 
   private async sendVerification(user: User): Promise<void> {
     const token = await this.tokens.emailToken(user, 'verify-email');
     const link = this.config.get('VERIFY_EMAIL_URL').replace('{token}', encodeURIComponent(token));
-    await this.emails.add('send', verifyEmail(user.email, user.fullName, link));
+    await this.emails.add('send', await verifyEmail(recipientOf(user), link));
   }
 
   private async userOfLink(token: string, purpose: 'verify-email' | 'reset-password'): Promise<User> {

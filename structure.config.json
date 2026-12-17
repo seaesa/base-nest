@@ -5,38 +5,90 @@
       "files": "{.dependency-cruiser.cjs,.dockerignore,.editorconfig,.env.example,.env.test,.gitignore,.jscpd.json,.oxfmtrc.json,.oxlintrc.json,.prismalintrc.json,.squawk.toml,.swcrc,AGENTS.md,CLAUDE.md,README.md,Dockerfile,commitlint.config.ts,compose.yaml,cspell.json,env.config.json,knip.json,lefthook.yml,mise.toml,openapi.json,package.json,pnpm-lock.yaml,pnpm-workspace.yaml,prisma.config.ts,sgconfig.yml,structure.config.json,tsconfig.json,vitest.config.mts,vitest.global-setup.ts,vitest.setup.ts}",
       "why": "repo root: tool configs, the published contract and the docs entry points"
     },
-    { "files": ".github/workflows/*.yml", "why": "CI" },
-    { "files": ".claude/settings.json", "why": "agent hooks: lint the edited file, list new surface" },
-    { "files": "docs/*.md", "why": "docs for API clients and maintainers" },
-    { "files": "scripts/*.sql", "why": "local database bootstrap for compose" },
-    { "files": "tools/{lint,agent}/*.{mjs,sh}", "why": "repo checks and agent hooks" },
-    { "files": "tools/ast-grep/{rules,tests}/*.yml", "why": "structural lint rules and their tests" },
-    { "files": "prisma/schema.prisma", "why": "the database schema" },
-    { "files": "prisma/migrations/{migration_lock.toml,*/migration.sql}", "why": "committed migrations" },
+    {
+      "files": ".github/workflows/*.yml",
+      "why": "CI"
+    },
+    {
+      "files": ".claude/settings.json",
+      "why": "agent hooks: lint the edited file, list new surface"
+    },
+    {
+      "files": "docs/*.md",
+      "why": "docs for API clients and maintainers"
+    },
+    {
+      "files": "scripts/*.sql",
+      "why": "local database bootstrap for compose"
+    },
+    {
+      "files": "tools/{lint,agent}/*.{mjs,sh}",
+      "why": "repo checks and agent hooks"
+    },
+    {
+      "files": "tools/ast-grep/{rules,tests}/*.yml",
+      "why": "structural lint rules and their tests"
+    },
+    {
+      "files": "prisma/schema.prisma",
+      "why": "the database schema"
+    },
+    {
+      "files": "prisma/migrations/{migration_lock.toml,*/migration.sql}",
+      "why": "committed migrations"
+    },
     {
       "files": "src/{main,worker,app.module,http-setup,di-wiring.spec,route-access.spec}.ts",
       "why": "entry points, the root module and the whole-app specs"
     },
-    { "files": "src/cli/*.ts", "why": "one-off commands run from dist/cli" },
-    { "files": "src/config/*.ts", "why": "env schema and the typed AppConfig (the only process.env reader)" },
+    {
+      "files": "src/cli/*.ts",
+      "why": "one-off commands run from dist/cli"
+    },
+    {
+      "files": "src/config/*.ts",
+      "why": "env schema and the typed AppConfig (the only process.env reader)"
+    },
     {
       "files": "src/common/{auth,errors,http}/*.ts",
       "why": "cross-cutting HTTP pieces every module uses: auth guard, problem errors, route contract"
     },
-    { "files": "src/infra/*.ts", "why": "the infra module and the logger" },
+    {
+      "files": "src/infra/*.ts",
+      "why": "the infra module and the logger"
+    },
     {
       "files": "src/infra/*/*.ts",
       "why": "one adapter per external system (database, redis, queue, mail, storage, metrics)"
     },
     {
+      "files": "src/infra/mail/*-email.tsx",
+      "why": "email layouts (React Email escapes them); modules only write copy"
+    },
+    {
       "files": "src/modules/<feature>/{<feature>.module,*.controller,*.service,*.routes,*.schemas,*.policy,*-emails}.ts",
       "why": "a feature module: module, routes contract, schemas, controller, services, pure policies, email templates"
     },
-    { "files": "src/modules/*/*.spec.ts", "why": "unit specs beside the code" },
-    { "files": "src/worker/*.{module,processor}.ts", "why": "the worker module and one processor per queue" },
-    { "files": "src/**/*.spec.ts", "why": "unit specs beside the code" },
-    { "files": "test/*.e2e-spec.ts", "why": "end-to-end specs over HTTP against the real app" },
-    { "files": "test/support/*.ts", "why": "e2e helpers" }
+    {
+      "files": "src/modules/*/*.spec.ts",
+      "why": "unit specs beside the code"
+    },
+    {
+      "files": "src/worker/*.{module,processor}.ts",
+      "why": "the worker module and one processor per queue"
+    },
+    {
+      "files": "src/**/*.spec.ts",
+      "why": "unit specs beside the code"
+    },
+    {
+      "files": "test/*.e2e-spec.ts",
+      "why": "end-to-end specs over HTTP against the real app"
+    },
+    {
+      "files": "test/support/*.ts",
+      "why": "e2e helpers"
+    }
   ],
   "requires": [
     {

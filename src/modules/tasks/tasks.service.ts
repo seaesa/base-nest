@@ -8,11 +8,11 @@ import { AppException } from '@/common/errors/app.exception';
 import { pageWindow } from '@/common/http/pagination';
 import { AppConfig } from '@/config/app-config';
 import type { Prisma, Task } from '@/generated/prisma/client';
-import { letter } from '@/infra/mail/letter';
 import { PrismaService } from '@/infra/prisma/prisma.service';
 import { type EmailJob, QUEUE } from '@/infra/queue/queues';
 import { UsersService } from '@/modules/users/users.service';
 
+import { dueSoonEmail } from './tasks-emails';
 import type { TaskCreate, TaskFilter, TaskUpdate } from './tasks.schemas';
 
 const MS_PER_HOUR = 3_600_000;
@@ -79,24 +79,15 @@ export class TasksService {
     });
     if (due.length === 0) return 0;
     await this.prisma.task.updateMany({ where: { id: { in: due.map((task) => task.id) } }, data: { remindedAt: now } });
-    const addresses = await this.users.emails(due.map((task) => task.ownerId));
-    const jobs = due.flatMap((task) => {
-      const to = addresses.get(task.ownerId);
-      if (!to) return [];
-      const link = this.config.get('TASK_URL').replace('{id}', task.id);
-      return [
-        {
-          name: 'send',
-          data: letter({
-            to,
-            subject: `Due soon: ${task.title}`,
-            name: to,
-            line: `“${task.title}” is due soon.`,
-            link,
-          }),
-        },
-      ];
-    });
+    const recipients = await this.users.recipients(due.map((task) => task.ownerId));
+    const jobs = await Promise.all(
+      due.flatMap((task) => {
+        const to = recipients.get(task.ownerId);
+        if (!to) return [];
+        const link = this.config.get('TASK_URL').replace('{id}', task.id);
+        return [dueSoonEmail(to, task.title, link).then((data) => ({ name: 'send', data }))];
+      }),
+    );
     await this.emails.addBulk(jobs);
     this.logger.log(`reminded ${jobs.length} due tasks`);
     return jobs.length;

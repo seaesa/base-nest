@@ -48,3 +48,11 @@ invalid:
   - 'await prisma.$transaction(async (tx) => { await tx.user.create({ data }); await this.emails.add("send", mail); });'
   - 'await this.prisma.$transaction(async (tx) => { await this.storage.put(data, type); });'
   - 'await prisma.$transaction(async () => { await fetch(url); });'
+---
+id: email-html-in-template
+valid:
+  - "const intro = 'Your task is due within a day.';"
+  - "const isLess = 'a < b';"
+invalid:
+  - 'const html = `<p>Hello ${name}</p>`;'
+  - 'const link = ''<a href="x">open</a>'';'

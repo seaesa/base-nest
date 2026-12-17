@@ -1,9 +1,10 @@
-import { Body, Controller, Ip, Param, Query } from '@nestjs/common';
+import { Body, Controller, Ip, Param, Query, Headers } from '@nestjs/common';
 
 import type { AuthUser } from '@/common/auth/auth-user';
 import { CurrentUser } from '@/common/auth/current-user.decorator';
 import { AppException } from '@/common/errors/app.exception';
 import { Endpoint } from '@/common/http/endpoint.decorator';
+import { localeOf } from '@/common/http/locale';
 import type { BodyOf, ParamsOf, QueryOf, ResultOf } from '@/common/http/route';
 import { toUserRead, UsersService } from '@/modules/users/users.service';
 
@@ -18,8 +19,12 @@ export class AuthController {
   ) {}
 
   @Endpoint(r.register)
-  register(@Body() body: BodyOf<typeof r.register>, @Ip() ip: string): Promise<ResultOf<typeof r.register>> {
-    return this.auth.register(body, ip);
+  register(
+    @Body() body: BodyOf<typeof r.register>,
+    @Ip() ip: string,
+    @Headers('accept-language') acceptLanguage?: string,
+  ): Promise<ResultOf<typeof r.register>> {
+    return this.auth.register({ ...body, locale: localeOf(acceptLanguage) }, ip);
   }
 
   @Endpoint(r.login)

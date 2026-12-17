@@ -1,12 +1,50 @@
-{
-  "$schema": "https://swc.rs/schema.json",
-  "jsc": {
-    "parser": { "syntax": "typescript", "decorators": true },
-    "transform": { "legacyDecorator": true, "decoratorMetadata": true },
-    "target": "es2024",
-    "baseUrl": "./src",
-    "paths": { "@/*": ["./*"] }
+[
+  {
+    "jsc": {
+      "parser": {
+        "syntax": "typescript",
+        "decorators": true
+      },
+      "transform": {
+        "legacyDecorator": true,
+        "decoratorMetadata": true
+      },
+      "target": "es2024",
+      "baseUrl": "./src",
+      "paths": {
+        "@/*": ["./*"]
+      }
+    },
+    "module": {
+      "type": "commonjs"
+    },
+    "sourceMaps": true,
+    "test": "\\.ts$"
   },
-  "module": { "type": "commonjs" },
-  "sourceMaps": true
-}
+  {
+    "jsc": {
+      "parser": {
+        "syntax": "typescript",
+        "decorators": true,
+        "tsx": true
+      },
+      "transform": {
+        "legacyDecorator": true,
+        "decoratorMetadata": true,
+        "react": {
+          "runtime": "automatic"
+        }
+      },
+      "target": "es2024",
+      "baseUrl": "./src",
+      "paths": {
+        "@/*": ["./*"]
+      }
+    },
+    "module": {
+      "type": "commonjs"
+    },
+    "sourceMaps": true,
+    "test": "\\.tsx$"
+  }
+]
