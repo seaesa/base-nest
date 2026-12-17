@@ -49,6 +49,22 @@ run = "pnpm exec stryker run"
 description = "Known vulnerabilities in the locked dependencies"
 run = "pnpm audit --prod --audit-level moderate"
 
+[tasks."check:fast"]
+description = "The pre-push gate: static checks only, no database, no network (CI runs the rest)"
+run = [
+  "pnpm format:check",
+  "pnpm lint",
+  "pnpm lint:ast",
+  "pnpm lint:structure",
+  "pnpm lint:env",
+  "pnpm lint:spell",
+  "pnpm lint:disable",
+  "pnpm typecheck",
+  "pnpm lint:deps",
+  "pnpm lint:dead",
+  "pnpm lint:db",
+]
+
 [tasks.check]
 description = "Everything CI runs"
 run = [

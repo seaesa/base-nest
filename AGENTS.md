@@ -85,6 +85,7 @@ docker compose up -d --wait     # Postgres, Redis, S3 (RustFS), Mailpit
 pnpm db:deploy && pnpm dev      # http://localhost:3000/api/v1, spec at /openapi.json
 pnpm start:worker
 mise run check                  # everything CI runs
+mise run check:fast             # the pre-push gate: static checks, no database or network
 ```
 
 `mise run check` = oxfmt · oxlint (type-aware, sonarjs, strict limits, `repo/*` rules) · ast-grep
