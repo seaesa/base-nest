@@ -23,7 +23,7 @@
     "lint:dup": "jscpd",
     "lint:types": "type-coverage",
     "lint:disable": "! git grep -nE '(oxlint|eslint)-disable(-next-line|-line)?[[:space:]]*(\\*/)?[[:space:]]*$' -- ':!src/generated/**' ':!tools/lint/**'",
-    "lint:deps": "node tools/lint/deps-rules.mjs && depcruise src --config .dependency-cruiser.cjs",
+    "lint:deps": "node tools/lint/deps-rules.mjs && node tools/lint/module-api.mjs && depcruise src --config .dependency-cruiser.cjs",
     "lint:dead": "knip",
     "lint:db": "prisma-lint && prisma validate",
     "typecheck": "node node_modules/typescript-native/bin/tsc --noEmit -p tsconfig.json",

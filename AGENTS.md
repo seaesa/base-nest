@@ -42,8 +42,13 @@ openapi.json               the committed contract; CI fails when stale or on a b
 
 - **Data:** Prisma through `PrismaService`; a schema change = `pnpm db:migrate --name <change>
   --create-only`, put the timeout header first, `pnpm db:check`, then apply. Timestamps `Timestamptz(3)`.
-- **Modules:** a module uses another only through its `*.module.ts` and `*.service.ts`
-  (dependency-cruiser). `config/ infra/ common/` never import `modules/`.
+- **Modules:** a module uses another only through its `*.module.ts`, its `*.service.ts` and its
+  `api/` folder (dependency-cruiser). `api/` holds plain functions over a transaction that the module
+  publishes; it never imports the module's own features, takes services as typed arguments, and each
+  file there is used by another module or by two of the module's features (`tools/lint/module-api.mjs`).
+  There is no shared `domain/` folder: shared code lives with the module that owns its tables. Features
+  that write the same tables are one context, one module folder with the features inside it.
+  `config/ infra/ common/` never import `modules/`.
 - **Tables:** which module may use which is `MODULE_DEPS` in `.dependency-cruiser.cjs`. Each table
   is queried only by its owner (`repo/prisma-model-ownership`); a relation reached through
   `select`/`include`/`where`/`orderBy`/a nested write, or a table in raw SQL, counts as a query.

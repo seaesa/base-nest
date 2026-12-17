@@ -1,5 +1,5 @@
 // Import graph rules (`pnpm lint:deps`). Layers: config → infra → common → modules → app/worker/cli.
-const { readdirSync } = require('node:fs');
+const { existsSync, readdirSync } = require('node:fs');
 
 /**
  * Which modules each module may use. A new edge is a design decision, so it is written here and
@@ -26,8 +26,29 @@ const moduleDeps = modules.map((name) => ({
 }));
 
 /** @type {import('dependency-cruiser').IConfiguration} */
+// Rules for a module's published api/ folder; added once a module has one, so none is dead.
+const apiFolderRules = modules.some((name) => existsSync(`${__dirname}/src/modules/${name}/api`))
+  ? [
+      {
+        name: 'module-api-is-the-bottom',
+        severity: 'error',
+        comment: "A module's api/ folder is what it publishes: it never reaches up into the module's own features.",
+        from: { path: '^src/modules/([^/]+)/api/' },
+        to: { path: '^src/modules/$1/', pathNot: ['^src/modules/$1/api/', '\\.service\\.ts$'] },
+      },
+      {
+        name: 'module-api-only-types-of-services',
+        severity: 'error',
+        comment: 'api/ functions get a service as an argument; importing its value would make them providers.',
+        from: { path: '^src/modules/[^/]+/api/' },
+        to: { path: '^src/modules/.+\\.service\\.ts$', dependencyTypesNot: ['type-only'] },
+      },
+    ]
+  : [];
+
 module.exports = {
   forbidden: [
+    ...apiFolderRules,
     ...moduleDeps,
     {
       name: 'no-circular',
@@ -46,11 +67,16 @@ module.exports = {
     {
       name: 'module-isolation',
       severity: 'error',
-      comment: 'A module uses another only through its *.module.ts (imports) and *.service.ts (injection).',
+      comment:
+        'A module uses another only through its *.module.ts (imports), *.service.ts (injection) and api/ (published functions).',
       from: { path: '^src/modules/([^/]+)/' },
       to: {
         path: '^src/modules/',
-        pathNot: ['^src/modules/$1/', '^src/modules/[^/]+/[^/]+\\.(module|service|schemas)\\.ts$'],
+        pathNot: [
+          '^src/modules/$1/',
+          '^src/modules/[^/]+/[^/]+\\.(module|service|schemas)\\.ts$',
+          '^src/modules/[^/]+/api/',
+        ],
       },
     },
     {
