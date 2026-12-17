@@ -1,0 +1,8 @@
+# ast-grep: structural rules oxlint cannot express. `pnpm lint:ast` scans, then runs the rule tests.
+ruleDirs:
+  - tools/ast-grep/rules
+testConfigs:
+  - testDir: tools/ast-grep/tests
+# One parser for all TypeScript so a rule never silently skips .mts/.cts.
+languageGlobs:
+  tsx: ['*.ts', '*.mts', '*.cts']

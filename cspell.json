@@ -1,0 +1,38 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en-GB,en",
+  "dictionaries": ["typescript", "node", "npm", "softwareTerms", "sql", "docker", "bash"],
+  "ignorePaths": [
+    "pnpm-lock.yaml",
+    "openapi.json",
+    "src/generated/**",
+    "prisma/migrations/**",
+    "coverage/**",
+    "dist/**",
+    "tools/lint/oxlint-plugin-repo.mjs"
+  ],
+  "words": [
+    "artipacked",
+    "axllent",
+    "bullmq",
+    "depcruise",
+    "devaccess",
+    "isready",
+    "Mailpit",
+    "msgpackr",
+    "oasdiff",
+    "paramtypes",
+    "prismalintrc",
+    "pydantic",
+    "quasis",
+    "rustfs",
+    "sadd",
+    "sgconfig",
+    "smembers",
+    "stringbool",
+    "swcrc",
+    "tsgolint",
+    "zizmor"
+  ]
+}

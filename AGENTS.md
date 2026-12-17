@@ -51,6 +51,20 @@ openapi.json               the committed contract; CI fails when stale or on a b
   revokes its whole family. A role change or lock bumps `tokenVersion`, ending every session.
 - **Links in emails** come from per-deploy URL templates (`VERIFY_EMAIL_URL`, `RESET_PASSWORD_URL`,
   `TASK_URL`), never from a client codebase.
+- **Placement:** a file sits where `structure.config.json` allows it: a module is
+  `<m>.{module,routes,schemas,controller,service}.ts` (+ `*.policy.ts`, `*-emails.ts`), a controller
+  needs its routes file, routes need their schemas, a spec needs its source beside it. No `utils`,
+  `helpers`, `index.ts` barrels or `*-parts` names.
+- **Env:** every variable is in `src/config/env.ts` and `.env.example` (`lint:env`); only `AppConfig`
+  reads `process.env`.
+- **Public routes:** `src/route-access.spec.ts` lists every `auth: false` operation; a new public
+  route fails it until the list is updated on purpose. Every contract handler uses `@Endpoint`.
+  `src/di-wiring.spec.ts` fails when a provider or controller loses its decorator.
+- **Errors:** inside `src/modules` only `AppException` is thrown (`repo/app-exception-only`).
+- **One way per job:** before adding a helper, constant or file, look for the one that exists; the
+  Stop hook (`tools/agent/review-new-surface.mjs`) lists new surface once per session, and the
+  PostToolUse hook lints each edited file.
+- A `// oxlint-disable…` always carries `-- reason` (`lint:disable`).
 - HTTP contract for clients: `docs/api-conventions.md` (shared with base-python).
 
 ## Commands
@@ -63,9 +77,11 @@ pnpm start:worker
 mise run check                  # everything CI runs
 ```
 
-`mise run check` = oxfmt · oxlint (type-aware, sonarjs, strict limits) · tsc (TypeScript 7) ·
-dependency-cruiser layers · knip (dead code and exports) · prisma-lint · gitleaks · typos ·
-hadolint · shellcheck · actionlint · migrations in sync + squawk · openapi.json current + oasdiff
-breaking vs `main` · vitest with 85% coverage. `mise run audit` checks dependencies for CVEs.
+`mise run check` = oxfmt · oxlint (type-aware, sonarjs, strict limits, `repo/*` rules) · ast-grep
+(`tools/ast-grep`) · file layout · env documented · cspell · justified disables · jscpd · type-coverage
+99% strict · tsc (TypeScript 7) · dependency-cruiser layers (no DB access from controllers) · knip ·
+prisma-lint · gitleaks · hadolint · shellcheck · actionlint · zizmor · migrations in sync + squawk ·
+openapi.json current + oasdiff breaking vs `main` · vitest with 85% coverage. Commits follow
+commitlint (Conventional Commits, scope = a module or src folder). `mise run audit` checks dependencies for CVEs.
 
 Done = `mise run check` green.

@@ -10,8 +10,8 @@ pre-commit:
     - name: lint
       glob: '*.{ts,mts}'
       run: pnpm exec oxlint {staged_files}
-    - name: typos
-      run: typos {staged_files}
+    - name: spell
+      run: pnpm exec cspell --no-progress --no-must-find-files {staged_files}
     - name: prisma
       glob: 'prisma/**'
       run: pnpm lint:db
@@ -24,10 +24,8 @@ pre-commit:
 
 commit-msg:
   jobs:
-    - name: conventional commit
-      run: |
-        head -1 {1} | grep -Eq '^(feat|fix|refactor|perf|test|docs|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .{1,90}$' \
-          || { echo "Use a Conventional Commit header (type(scope): summary, 100 characters at most)."; exit 1; }
+    - name: commitlint
+      run: pnpm exec commitlint --edit {1}
 
 pre-push:
   jobs:

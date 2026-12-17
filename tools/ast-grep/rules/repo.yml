@@ -1,0 +1,81 @@
+id: schema-no-z-any
+language: tsx
+severity: error
+message: z.any() accepts everything and types it as any. Describe the shape, or use z.unknown() and narrow it.
+files:
+  - 'src/**/*.ts'
+ignores:
+  - '**/*.spec.ts'
+rule:
+  pattern: z.any()
+---
+id: test-no-sleep
+language: tsx
+severity: error
+message: Do not wait for time in tests. Use fake timers, or await the condition (a resolved promise, a polled state).
+note: Sleeps make tests slow on fast machines and flaky on slow CI runners.
+files:
+  - '**/*.{spec,e2e-spec}.ts'
+# A sleep is a promise that only a timer resolves; a timer that rejects is a deadline, not a sleep.
+rule:
+  pattern: setTimeout($R, $$$)
+  inside:
+    stopBy: end
+    any:
+      - pattern: new Promise(($R) => $$$)
+      - pattern: new Promise<$T>(($R) => $$$)
+---
+id: no-forward-ref
+language: tsx
+severity: error
+message: Two modules that need each other are one module, or share a third. Move the shared code instead of using forwardRef.
+note: forwardRef hides a module cycle; Nest resolves it at boot and a wrong order injects undefined.
+files:
+  - 'src/**/*.ts'
+ignores:
+  - '**/*.spec.ts'
+rule:
+  pattern: forwardRef($$$)
+---
+id: no-await-in-optional-call
+language: tsx
+severity: error
+message: An optional call skips its arguments when the callee is missing, so this await never runs. Await into a const first, then call.
+files:
+  - '**/*.ts'
+rule:
+  pattern: $FN?.($$$ARGS)
+  has:
+    field: arguments
+    has: { kind: await_expression, stopBy: end }
+---
+id: no-locale-formatting
+language: tsx
+severity: error
+message: The API sends raw values (numbers, RFC 3339 UTC dates); formatting for a reader is the client's job.
+note: A server-side Intl or toLocale* call pins one locale and time zone into data every client reads.
+files:
+  - 'src/**/*.ts'
+ignores:
+  - '**/*.spec.ts'
+constraints:
+  FORMAT: { regex: 'Format$' }
+rule:
+  any:
+    - pattern: new Intl.$FORMAT($$$)
+    - kind: call_expression
+      has:
+        field: function
+        kind: member_expression
+        has: { field: property, regex: '^toLocale(String|DateString|TimeString)$' }
+---
+id: no-raw-sql-template
+language: tsx
+severity: error
+message: $queryRawUnsafe / $executeRawUnsafe take a string, so interpolated input becomes SQL injection. Use the tagged $queryRaw`...` form.
+files:
+  - 'src/**/*.ts'
+rule:
+  any:
+    - pattern: $DB.$queryRawUnsafe($$$)
+    - pattern: $DB.$executeRawUnsafe($$$)

@@ -1,0 +1,41 @@
+id: schema-no-z-any
+valid:
+  - 'const Body = z.object({ title: z.string() });'
+  - 'const Raw = z.unknown();'
+invalid:
+  - 'const Body = z.object({ meta: z.any() });'
+---
+id: test-no-sleep
+valid:
+  - 'vi.useFakeTimers(); vi.advanceTimersByTime(1000);'
+  - 'new Promise((resolve, reject) => { const timer = setTimeout(() => reject(new Error("late")), 5000); });'
+invalid:
+  - 'await new Promise((r) => setTimeout(r, 100));'
+  - 'await new Promise((resolve) => { setTimeout(resolve, 50); });'
+---
+id: no-forward-ref
+valid:
+  - '@Module({ imports: [UsersModule] }) export class AuthModule {}'
+invalid:
+  - '@Module({ imports: [forwardRef(() => UsersModule)] }) export class AuthModule {}'
+---
+id: no-await-in-optional-call
+valid:
+  - 'const result = await submit(values); onSuccess?.(result, values);'
+  - 'onSuccess(await submit(values));'
+invalid:
+  - 'onSuccess?.(await submit(values), values);'
+---
+id: no-locale-formatting
+valid:
+  - 'const at = date.toISOString();'
+  - "const key = name.trim().toLocaleLowerCase('vi');"
+invalid:
+  - "new Intl.NumberFormat('vi-VN').format(value);"
+  - 'date.toLocaleDateString();'
+---
+id: no-raw-sql-template
+valid:
+  - 'await db.$queryRaw`SELECT 1`;'
+invalid:
+  - 'await db.$queryRawUnsafe(`SELECT * FROM users WHERE id = ${id}`);'

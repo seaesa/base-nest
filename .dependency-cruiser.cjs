@@ -49,6 +49,13 @@ module.exports = {
       to: { dependencyTypes: ['npm-dev'], dependencyTypesNot: ['type-only'] },
     },
     {
+      name: 'controller-not-to-database',
+      severity: 'error',
+      comment: 'A controller maps a route to a service; database, cache and queue access live in services.',
+      from: { path: '^src/modules/.+\\.controller\\.ts$' },
+      to: { path: '^src/(infra/(prisma|redis|queue)|generated)/', dependencyTypesNot: ['type-only'] },
+    },
+    {
       name: 'no-orphans',
       severity: 'error',
       comment: 'A file nothing imports is dead (entry points and specs excepted).',

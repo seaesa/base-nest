@@ -1,6 +1,7 @@
 allowBuilds:
   '@prisma/engines': true
   '@swc/core': true
+  '@ast-grep/cli': true
   argon2: true
   prisma: true
   msgpackr-extract: true

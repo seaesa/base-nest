@@ -37,11 +37,13 @@ jobs:
           RUSTFS_SECRET_KEY: devaccess
         ports: ['59100:9000']
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          fetch-depth: 0
-      - uses: jdx/mise-action@v3
-      - run: npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile
+          fetch-depth: 0 # oasdiff compares openapi.json with origin/main
+          persist-credentials: false
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+      # Node 26 ships no corepack; pnpm is pinned to the version in package.json.
+      - run: npm install -g pnpm@12.21.0 && pnpm install --frozen-lockfile # zizmor: ignore[adhoc-packages]
       - name: Test database URL for db:check
         run: grep '^DATABASE_URL=' .env.test >> "$GITHUB_ENV"
       - run: mise run check

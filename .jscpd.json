@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json.schemastore.org/jscpd.json",
+  "pattern": "{src,test}/**/*.ts",
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/generated/**", "**/*.spec.ts"],
+  "reporters": ["console"],
+  "gitignore": true,
+  "threshold": 1.5
+}

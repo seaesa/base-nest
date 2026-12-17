@@ -13,10 +13,17 @@
     "dev": "pnpm build && node --env-file-if-exists=.env --watch dist/main.js",
     "start": "node --env-file-if-exists=.env dist/main.js",
     "start:worker": "node --env-file-if-exists=.env dist/worker.js",
-    "format": "oxfmt . && oxlint src test tools prisma.config.ts vitest.config.mts vitest.setup.ts vitest.global-setup.ts --fix",
+    "format": "oxfmt . && oxlint src test tools commitlint.config.ts prisma.config.ts vitest.config.mts vitest.setup.ts vitest.global-setup.ts --fix",
     "format:check": "oxfmt --check .",
-    "lint": "oxlint src test tools prisma.config.ts vitest.config.mts vitest.setup.ts vitest.global-setup.ts",
-    "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "lint": "oxlint src test tools commitlint.config.ts prisma.config.ts vitest.config.mts vitest.setup.ts vitest.global-setup.ts",
+    "lint:ast": "ast-grep scan && ast-grep test --skip-snapshot-tests",
+    "lint:structure": "node tools/lint/structure.mjs",
+    "lint:env": "node tools/lint/env-check.mjs",
+    "lint:spell": "cspell --no-progress --gitignore --dot .",
+    "lint:dup": "jscpd",
+    "lint:types": "type-coverage",
+    "lint:disable": "! git grep -nE '(oxlint|eslint)-disable(-next-line|-line)?[[:space:]]*(\\*/)?[[:space:]]*$' -- ':!src/generated/**' ':!tools/lint/**'",
+    "lint:deps": "node tools/lint/deps-rules.mjs && depcruise src --config .dependency-cruiser.cjs",
     "lint:dead": "knip",
     "lint:db": "prisma-lint && prisma validate",
     "typecheck": "node node_modules/typescript-native/bin/tsc --noEmit -p tsconfig.json",
@@ -55,6 +62,10 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@ast-grep/cli": "0.51.3",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@commitlint/types": "21.3.0",
     "@nestjs/testing": "12.6.0",
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.22",
@@ -65,9 +76,11 @@
     "@types/nodemailer": "8.0.2",
     "@types/supertest": "7.2.1",
     "@vitest/coverage-v8": "5.1.2",
+    "cspell": "10.6.0",
     "dependency-cruiser": "18.9.0",
     "eslint-plugin-check-file": "3.3.2",
     "eslint-plugin-sonarjs": "4.2.3",
+    "jscpd": "5.4.3",
     "knip": "6.49.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
@@ -77,9 +90,20 @@
     "prisma-lint": "0.13.1",
     "squawk-cli": "2.75.0",
     "supertest": "7.3.2",
+    "type-coverage": "2.31.2",
     "typescript": "6.0.3",
     "typescript-native": "npm:typescript@7.0.2",
     "unplugin-swc": "2.0.0",
     "vitest": "5.1.2"
+  },
+  "typeCoverage": {
+    "atLeast": 99,
+    "strict": true,
+    "ignoreCatch": true,
+    "ignoreFiles": [
+      "src/generated/**",
+      "**/*.spec.ts",
+      "test/**"
+    ]
   }
 }

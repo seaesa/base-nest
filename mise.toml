@@ -3,20 +3,20 @@
 node = "26.13.0"
 lefthook = "2.3.3"
 gitleaks = "8.30.1"
-typos = "1.53.0"
 hadolint = "2.16.1"
 shellcheck = "0.12.0"
 actionlint = "1.7.12"
+uv = "0.13.15" # runs zizmor (uvx)
 "github:oasdiff/oasdiff" = "1.45.0"
 
 [tasks."lint:repo"]
-description = "Secrets, typos, Dockerfile, shell scripts, workflows"
+description = "Secrets, Dockerfile, shell scripts, workflows"
 run = [
   "gitleaks git --no-banner --redact",
-  "typos",
   "hadolint Dockerfile",
   "git ls-files -z '*.sh' | xargs -0 -r shellcheck",
   "actionlint",
+  "uvx zizmor@1.33.1 --offline --min-severity low .github",
 ]
 
 [tasks."openapi:check"]
@@ -42,6 +42,13 @@ description = "Everything CI runs"
 run = [
   "pnpm format:check",
   "pnpm lint",
+  "pnpm lint:ast",
+  "pnpm lint:structure",
+  "pnpm lint:env",
+  "pnpm lint:spell",
+  "pnpm lint:disable",
+  "pnpm lint:dup",
+  "pnpm lint:types",
   "pnpm typecheck",
   "pnpm lint:deps",
   "pnpm lint:dead",
