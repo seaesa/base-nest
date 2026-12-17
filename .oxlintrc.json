@@ -218,6 +218,7 @@
     "repo/naming": "error",
     "repo/no-deep-relative-import": "error",
     "repo/preferred-library": "error",
+    "repo/endpoint-return-type": ["error", { "type": "ResultOf" }],
     "typescript/no-unsafe-class-instance-assignment": "off"
   },
   "overrides": [
@@ -298,6 +299,8 @@
     {
       "files": ["src/modules/**"],
       "rules": {
+        // Business code fails with a code clients can act on; boot, infra and worker errors stay plain.
+        "repo/app-exception-only": "error",
         "no-restricted-imports": [
           "error",
           {

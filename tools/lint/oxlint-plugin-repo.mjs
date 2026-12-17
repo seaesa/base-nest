@@ -140,18 +140,21 @@ const isEndpoint = (decorator) =>
 
 /** NestJS: `@Endpoint(route)` handlers return `RouteResult<typeof route>` so the contract is checked. */
 const endpointReturnType = {
-  meta: { type: 'problem', schema: [] },
+  meta: {
+    type: 'problem',
+    schema: [{ type: 'object', properties: { type: { type: 'string' } }, additionalProperties: false }],
+  },
   create(context) {
+    const wanted = context.options[0]?.type ?? 'RouteResult';
     return {
       MethodDefinition(node) {
         if (!node.decorators?.some(isEndpoint)) return;
         const returnType = node.value.returnType;
         const text = returnType ? context.sourceCode.getText(returnType) : '';
-        if (!text.includes('RouteResult<')) {
+        if (!text.includes(`${wanted}<`)) {
           context.report({
             node: node.key,
-            message:
-              '@Endpoint handlers declare `: Promise<RouteResult<typeof route>>` (or `RouteResult<…>`) so the compiler checks them against the contract.',
+            message: `@Endpoint handlers declare \`: Promise<${wanted}<typeof route>>\` so the compiler checks them against the contract.`,
           });
         }
       },

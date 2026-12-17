@@ -38,7 +38,10 @@ export class TasksController {
   }
 
   @Endpoint(r.remove)
-  remove(@CurrentUser() user: AuthUser, @Param() params: ParamsOf<typeof r.remove>): Promise<void> {
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param() params: ParamsOf<typeof r.remove>,
+  ): Promise<ResultOf<typeof r.remove>> {
     return this.tasks.remove(user, params.taskId);
   }
 }

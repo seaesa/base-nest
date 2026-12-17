@@ -28,32 +28,40 @@ export class AuthController {
   }
 
   @Endpoint(r.logout)
-  logout(@Body() body: BodyOf<typeof r.logout>, @Query() query: QueryOf<typeof r.logout>): Promise<void> {
+  logout(
+    @Body() body: BodyOf<typeof r.logout>,
+    @Query() query: QueryOf<typeof r.logout>,
+  ): Promise<ResultOf<typeof r.logout>> {
     return this.auth.logout(body.refreshToken, query.allDevices);
   }
 
   @Endpoint(r.verifyEmail)
-  verifyEmail(@Body() body: BodyOf<typeof r.verifyEmail>): Promise<void> {
+  verifyEmail(@Body() body: BodyOf<typeof r.verifyEmail>): Promise<ResultOf<typeof r.verifyEmail>> {
     return this.auth.verifyEmail(body.token);
   }
 
   @Endpoint(r.resendVerification)
-  resendVerification(@Body() body: BodyOf<typeof r.resendVerification>): Promise<void> {
+  resendVerification(
+    @Body() body: BodyOf<typeof r.resendVerification>,
+  ): Promise<ResultOf<typeof r.resendVerification>> {
     return this.auth.resendVerification(body.email);
   }
 
   @Endpoint(r.forgotPassword)
-  forgotPassword(@Body() body: BodyOf<typeof r.forgotPassword>): Promise<void> {
+  forgotPassword(@Body() body: BodyOf<typeof r.forgotPassword>): Promise<ResultOf<typeof r.forgotPassword>> {
     return this.auth.forgotPassword(body.email);
   }
 
   @Endpoint(r.resetPassword)
-  resetPassword(@Body() body: BodyOf<typeof r.resetPassword>): Promise<void> {
+  resetPassword(@Body() body: BodyOf<typeof r.resetPassword>): Promise<ResultOf<typeof r.resetPassword>> {
     return this.auth.resetPassword(body.token, body.password);
   }
 
   @Endpoint(r.changePassword)
-  changePassword(@CurrentUser() user: AuthUser, @Body() body: BodyOf<typeof r.changePassword>): Promise<void> {
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() body: BodyOf<typeof r.changePassword>,
+  ): Promise<ResultOf<typeof r.changePassword>> {
     return this.auth.changePassword(user, body.currentPassword, body.newPassword);
   }
 }

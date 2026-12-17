@@ -53,7 +53,7 @@ export class UsersController {
   }
 
   @Endpoint(r.passwordEmail)
-  async passwordEmail(@Param() params: ParamsOf<typeof r.passwordEmail>): Promise<void> {
+  async passwordEmail(@Param() params: ParamsOf<typeof r.passwordEmail>): Promise<ResultOf<typeof r.passwordEmail>> {
     const user = await this.users.get(params.userId);
     if (!user) throw AppException.notFound('User');
     await this.auth.sendPasswordLink(user);
