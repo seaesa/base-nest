@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 
+import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
 
-/** Accounts as data. Its HTTP routes sit in `AuthModule`, which can also send account emails. */
-@Module({ providers: [UsersService], exports: [UsersService] })
+/** Accounts. Invites and password emails need tokens, so those two routes live in `AuthModule`. */
+@Module({ controllers: [UsersController], providers: [UsersService], exports: [UsersService] })
 export class UsersModule {}

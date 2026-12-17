@@ -4,7 +4,6 @@ import { JwtModule } from '@nestjs/jwt';
 
 import { AuthGuard } from '@/common/auth/auth.guard';
 import { AppConfig } from '@/config/app-config';
-import { UsersController } from '@/modules/users/users.controller';
 import { UsersModule } from '@/modules/users/users.module';
 
 import { AuthController } from './auth.controller';
@@ -24,8 +23,7 @@ import { TokensService } from './tokens.service';
       }),
     }),
   ],
-  // UsersController is here because invites and password emails need tokens: no module cycle.
-  controllers: [AuthController, UsersController],
+  controllers: [AuthController],
   providers: [AuthService, TokensService, RateLimiterService, { provide: APP_GUARD, useClass: AuthGuard }],
   exports: [AuthService, TokensService],
 })

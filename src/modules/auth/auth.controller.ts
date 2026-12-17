@@ -1,16 +1,21 @@
-import { Body, Controller, Ip, Query } from '@nestjs/common';
+import { Body, Controller, Ip, Param, Query } from '@nestjs/common';
 
 import type { AuthUser } from '@/common/auth/auth-user';
 import { CurrentUser } from '@/common/auth/current-user.decorator';
+import { AppException } from '@/common/errors/app.exception';
 import { Endpoint } from '@/common/http/endpoint.decorator';
-import type { BodyOf, QueryOf, ResultOf } from '@/common/http/route';
+import type { BodyOf, ParamsOf, QueryOf, ResultOf } from '@/common/http/route';
+import { toUserRead, UsersService } from '@/modules/users/users.service';
 
 import { authRoutes as r } from './auth.routes';
 import { AuthService } from './auth.service';
 
 @Controller()
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly users: UsersService,
+  ) {}
 
   @Endpoint(r.register)
   register(@Body() body: BodyOf<typeof r.register>, @Ip() ip: string): Promise<ResultOf<typeof r.register>> {
@@ -63,5 +68,19 @@ export class AuthController {
     @Body() body: BodyOf<typeof r.changePassword>,
   ): Promise<ResultOf<typeof r.changePassword>> {
     return this.auth.changePassword(user, body.currentPassword, body.newPassword);
+  }
+
+  @Endpoint(r.invite)
+  async invite(@Body() body: BodyOf<typeof r.invite>): Promise<ResultOf<typeof r.invite>> {
+    const user = await this.users.invite(body);
+    await this.auth.sendPasswordLink(user);
+    return toUserRead(user);
+  }
+
+  @Endpoint(r.passwordEmail)
+  async passwordEmail(@Param() params: ParamsOf<typeof r.passwordEmail>): Promise<ResultOf<typeof r.passwordEmail>> {
+    const user = await this.users.get(params.userId);
+    if (!user) throw AppException.notFound('User');
+    await this.auth.sendPasswordLink(user);
   }
 }

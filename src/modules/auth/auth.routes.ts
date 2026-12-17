@@ -1,7 +1,7 @@
 import { HttpStatus } from '@nestjs/common';
 
 import { defineRoute } from '@/common/http/route';
-import { userCreateSchema } from '@/modules/users/users.schemas';
+import { userCreateSchema, userIdParamsSchema, userInviteSchema, userReadSchema } from '@/modules/users/users.schemas';
 
 import {
   changePasswordSchema,
@@ -15,6 +15,9 @@ import {
 } from './auth.schemas';
 
 const tag = 'auth';
+
+/** Account emails need tokens, so these two `users/*` routes live with auth: no module cycle. */
+const MANAGE_USERS = 'users:manage';
 
 export const authRoutes = {
   register: defineRoute({
@@ -102,5 +105,25 @@ export const authRoutes = {
     auth: 'signed-in',
     summary: 'Change your password; every session ends',
     body: changePasswordSchema,
+  }),
+  invite: defineRoute({
+    method: 'POST',
+    path: 'users',
+    operationId: 'invite_user',
+    tag: 'users',
+    summary: 'Open an account and email a set-password link',
+    status: HttpStatus.CREATED,
+    permission: MANAGE_USERS,
+    body: userInviteSchema,
+    response: userReadSchema,
+  }),
+  passwordEmail: defineRoute({
+    method: 'POST',
+    path: 'users/:userId/password-email',
+    operationId: 'send_user_password_email',
+    tag: 'users',
+    summary: 'Email the person a set-password link',
+    permission: MANAGE_USERS,
+    params: userIdParamsSchema,
   }),
 };

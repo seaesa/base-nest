@@ -39,3 +39,12 @@ valid:
   - 'await db.$queryRaw`SELECT 1`;'
 invalid:
   - 'await db.$queryRawUnsafe(`SELECT * FROM users WHERE id = ${id}`);'
+---
+id: no-side-effect-in-transaction
+valid:
+  - 'const user = await prisma.$transaction(async (tx) => tx.user.create({ data })); await queue.add("send", mail);'
+  - 'await prisma.$transaction([prisma.task.findMany(), prisma.task.count()]);'
+invalid:
+  - 'await prisma.$transaction(async (tx) => { await tx.user.create({ data }); await this.emails.add("send", mail); });'
+  - 'await this.prisma.$transaction(async (tx) => { await this.storage.put(data, type); });'
+  - 'await prisma.$transaction(async () => { await fetch(url); });'

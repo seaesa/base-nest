@@ -1,12 +1,9 @@
-import { HttpStatus } from '@nestjs/common';
-
 import { defineRoute } from '@/common/http/route';
 
 import {
   userAdminUpdateSchema,
   userFilterSchema,
   userIdParamsSchema,
-  userInviteSchema,
   userPageSchema,
   userReadSchema,
   userUpdateSchema,
@@ -26,17 +23,6 @@ export const usersRoutes = {
     permission: 'users:read',
     query: userFilterSchema,
     response: userPageSchema,
-  }),
-  invite: defineRoute({
-    method: 'POST',
-    path: 'users',
-    operationId: 'invite_user',
-    tag,
-    summary: 'Open an account and email a set-password link',
-    status: HttpStatus.CREATED,
-    permission: MANAGE,
-    body: userInviteSchema,
-    response: userReadSchema,
   }),
   me: defineRoute({
     method: 'GET',
@@ -65,14 +51,5 @@ export const usersRoutes = {
     params: userIdParamsSchema,
     body: userAdminUpdateSchema,
     response: userReadSchema,
-  }),
-  passwordEmail: defineRoute({
-    method: 'POST',
-    path: 'users/:userId/password-email',
-    operationId: 'send_user_password_email',
-    tag,
-    summary: 'Email the person a set-password link',
-    permission: MANAGE,
-    params: userIdParamsSchema,
   }),
 };
