@@ -409,6 +409,8 @@ const commentHygiene = {
  * `DELETE FROM`). Relations and table names come from the Prisma schema.
  * Options: { owners: { model: [path prefix] }, readers: { path prefix: [model] } (read models: may
  * read those tables, never write them), clients: [name of the object holding the models],
+ * clientTypes: [type names that mark a client; a parameter, property or variable typed with one,
+ * or a variable set to a client, counts as a client too, so renaming `tx` does not hide a query],
  * schema: path of schema.prisma (default apps/api/prisma/schema.prisma, then prisma/schema.prisma) }.
  */
 const clientName = (node) => {
@@ -470,7 +472,7 @@ const keyName = (prop) => (prop.key?.type === 'Identifier' ? prop.key.name : Str
 function delegateOf(node, clients) {
   if (node?.type !== 'MemberExpression' || node.computed) return null;
   if (node.property.type !== 'Identifier' || node.property.name.startsWith('$')) return null;
-  return clients.includes(clientName(node.object)) ? node.property.name : null;
+  return clients.has(clientName(node.object)) ? node.property.name : null;
 }
 
 /** Same-file constants an argument may point at (`select: runSelect`, `...base.select`). */
@@ -566,6 +568,7 @@ const prismaModelOwnership = {
             additionalProperties: { type: 'array', items: { type: 'string' } },
           },
           clients: { type: 'array', items: { type: 'string' } },
+          clientTypes: { type: 'array', items: { type: 'string' } },
           schema: { type: 'string' },
         },
         additionalProperties: false,
@@ -573,7 +576,20 @@ const prismaModelOwnership = {
     ],
   },
   create(context) {
-    const { owners = {}, readers = {}, clients = ['tx', 'prisma'], schema: schemaPath } = firstOption(context);
+    const {
+      owners = {},
+      readers = {},
+      clients: clientNames = ['tx', 'prisma'],
+      clientTypes = ['Tx', 'PrismaTx', 'PrismaService', 'PrismaClient', 'TransactionClient'],
+      schema: schemaPath,
+    } = firstOption(context);
+    const clients = new Set(clientNames);
+    const typedClient = (annotation) => {
+      const type = annotation?.typeAnnotation;
+      if (type?.type !== 'TSTypeReference') return false;
+      const name = type.typeName.type === 'TSQualifiedName' ? type.typeName.right.name : type.typeName.name;
+      return clientTypes.includes(name);
+    };
     const file = toPosix(context.filename);
     const schema = readSchema(schemaPath);
     const reads = new Set(Object.entries(readers).flatMap(([prefix, models]) => (file.includes(prefix) ? models : [])));
@@ -601,6 +617,18 @@ const prismaModelOwnership = {
     return {
       VariableDeclarator(node) {
         if (node.id.type === 'Identifier' && node.init) named.set(node.id.name, node.init);
+        const init = unwrap(node.init);
+        if (!init || !clients.has(clientName(init))) return;
+        if (node.id.type === 'Identifier') clients.add(node.id.name);
+        if (node.id.type !== 'ObjectPattern') return;
+        for (const prop of node.id.properties)
+          if (prop.type === 'Property' && !keyName(prop).startsWith('$')) check(prop, keyName(prop), true);
+      },
+      Identifier(node) {
+        if (typedClient(node.typeAnnotation)) clients.add(node.name);
+      },
+      PropertyDefinition(node) {
+        if (node.key.type === 'Identifier' && typedClient(node.typeAnnotation)) clients.add(node.key.name);
       },
       MemberExpression(node) {
         const model = delegateOf(node, clients);
