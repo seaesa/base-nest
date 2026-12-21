@@ -1,0 +1,69 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":semanticCommits", ":semanticCommitScope(deps)", "helpers:pinGitHubActionDigests"],
+  "timezone": "Asia/Ho_Chi_Minh",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "rangeStrategy": "pin",
+  "lockFileMaintenance": {
+    "enabled": true
+  },
+  "postUpdateOptions": ["pnpmDedupe"],
+  "packageRules": [
+    {
+      "description": "TypeScript majors land by hand: the lint plugins need the JS compiler API (typescript), the typecheck uses typescript-native.",
+      "matchPackageNames": ["typescript", "typescript-native"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "groupName": "nestjs",
+      "matchPackageNames": ["@nestjs/*"]
+    },
+    {
+      "groupName": "prisma",
+      "matchPackageNames": ["prisma", "@prisma/*"]
+    },
+    {
+      "groupName": "aws sdk",
+      "matchPackageNames": ["@aws-sdk/*"]
+    },
+    {
+      "groupName": "react email",
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@react-email/*"]
+    },
+    {
+      "groupName": "code quality tooling",
+      "matchPackageNames": [
+        "oxlint",
+        "oxfmt",
+        "oxlint-tsgolint",
+        "knip",
+        "cspell",
+        "@cspell/*",
+        "jscpd",
+        "dependency-cruiser",
+        "type-coverage",
+        "@ast-grep/cli",
+        "@commitlint/*",
+        "eslint-plugin-*",
+        "@stryker-mutator/*",
+        "prisma-lint"
+      ]
+    },
+    {
+      "groupName": "github actions",
+      "matchManagers": ["github-actions"]
+    },
+    {
+      "groupName": "tool versions (mise)",
+      "matchManagers": ["mise"]
+    },
+    {
+      "description": "Patches of dev tooling are low risk.",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "automerge": true
+    }
+  ]
+}
