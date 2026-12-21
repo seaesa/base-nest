@@ -2,12 +2,18 @@ import { Injectable, type OnModuleDestroy } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { AppConfig } from '@/config/app-config';
-import { PrismaClient } from '@/generated/prisma/client';
+import { type Prisma, PrismaClient } from '@/generated/prisma/client';
+
+/** Secrets no query returns unless it asks with `omit: { field: false }`. */
+const OMIT = { user: { hashedPassword: true } } as const satisfies Prisma.GlobalOmitConfig;
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleDestroy {
+export class PrismaService
+  extends PrismaClient<Prisma.PrismaClientOptions & { omit: typeof OMIT }>
+  implements OnModuleDestroy
+{
   constructor(config: AppConfig) {
-    super({ adapter: new PrismaPg({ connectionString: config.get('DATABASE_URL') }) });
+    super({ adapter: new PrismaPg({ connectionString: config.get('DATABASE_URL') }), omit: OMIT });
   }
 
   async onModuleDestroy(): Promise<void> {

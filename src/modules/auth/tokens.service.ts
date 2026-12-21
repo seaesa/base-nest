@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 
+import type { Account as User } from '@/common/auth/auth-user';
 import { AppException } from '@/common/errors/app.exception';
 import { AppConfig } from '@/config/app-config';
-import type { User } from '@/generated/prisma/client';
 import { RedisService } from '@/infra/redis/redis.service';
 
 type Purpose = 'access' | 'refresh' | 'verify-email' | 'reset-password';

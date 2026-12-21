@@ -1,20 +1,22 @@
 import { randomBytes } from 'node:crypto';
 
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { hash } from 'argon2';
+import { hash, verify } from 'argon2';
 
-import type { AuthUser } from '@/common/auth/auth-user';
+import type { Account as User, AuthUser } from '@/common/auth/auth-user';
 import { permissionsFor } from '@/common/auth/permissions';
 import { AppException } from '@/common/errors/app.exception';
 import { type Locale, storedLocale } from '@/common/http/locale';
 import { pageWindow } from '@/common/http/pagination';
-import type { Prisma, User } from '@/generated/prisma/client';
+import type { Prisma } from '@/generated/prisma/client';
 import { PrismaService } from '@/infra/prisma/prisma.service';
 
 import type { UserAdminUpdate, UserFilter, UserRead } from './users.schemas';
 
 const INVITE_PASSWORD_BYTES = 32;
 const UNIQUE_VIOLATION = 'P2002';
+/** Checked when the email is unknown, so a miss takes as long as a wrong password. */
+const DUMMY_HASH = hash('not-a-real-password');
 
 interface NewUser {
   email: string;
@@ -39,6 +41,14 @@ export class UsersService {
 
   getByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  }
+
+  /** Whether `password` is this account's; an unknown account still pays for one hash check. */
+  async passwordMatches(user: User | null, password: string): Promise<boolean> {
+    const row =
+      user && (await this.prisma.user.findUnique({ where: { id: user.id }, select: { hashedPassword: true } }));
+    const isMatch = await verify(row?.hashedPassword ?? (await DUMMY_HASH), password);
+    return row !== null && isMatch;
   }
 
   /** Address and language of active accounts, for modules that email their users. */

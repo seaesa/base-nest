@@ -1,13 +1,11 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, HttpStatus } from '@nestjs/common';
-import { hash, verify } from 'argon2';
 import type { Queue } from 'bullmq';
 
-import type { AuthUser } from '@/common/auth/auth-user';
+import type { Account as User, AuthUser } from '@/common/auth/auth-user';
 import { AppException } from '@/common/errors/app.exception';
 import { type Locale, storedLocale } from '@/common/http/locale';
 import { AppConfig } from '@/config/app-config';
-import type { User } from '@/generated/prisma/client';
 import { QUEUE, type EmailJob } from '@/infra/queue/queues';
 import { UsersService } from '@/modules/users/users.service';
 
@@ -18,7 +16,6 @@ import { type TokenPair, TokensService } from './tokens.service';
 const recipientOf = (user: User) => ({ email: user.email, fullName: user.fullName, locale: storedLocale(user.locale) });
 
 /** Verified against when the email is unknown, so both cases take the same time. */
-const DUMMY_HASH = hash('not-a-real-password');
 
 @Injectable()
 export class AuthService {
@@ -46,7 +43,7 @@ export class AuthService {
     await this.limiter.hit(`login-ip:${ip}`, this.config.get('RATE_LIMIT_LOGIN_IP_ATTEMPTS'));
     await this.limiter.hit(`login:${email}`, this.config.get('RATE_LIMIT_LOGIN_ATTEMPTS'));
     const user = await this.users.getByEmail(email);
-    const isValid = await verify(user?.hashedPassword ?? (await DUMMY_HASH), password);
+    const isValid = await this.users.passwordMatches(user, password);
     if (!user || !isValid) throw AppException.unauthorized('invalid_credentials', 'Wrong email or password');
     if (!user.isActive) throw AppException.unauthorized('account_disabled', 'This account is disabled');
     await this.limiter.reset(`login:${email}`);
@@ -94,7 +91,7 @@ export class AuthService {
   }
 
   async changePassword(user: AuthUser, current: string, next: string): Promise<void> {
-    if (!(await verify(user.hashedPassword, current))) {
+    if (!(await this.users.passwordMatches(user, current))) {
       throw new AppException(HttpStatus.UNPROCESSABLE_ENTITY, 'wrong_password', 'Current password is wrong', {
         field: 'currentPassword',
       });
