@@ -98,6 +98,8 @@ commitlint (Conventional Commits, scope = a module or src folder). `mise run aud
 CI also runs `mise run test:diff` (changed lines ≥ 90% covered, on PRs) and `mise run fuzz`
 (Schemathesis on a running build: every operation with valid and invalid input; a check switched off
 for one operation in `schemathesis.toml` says why). `mise run mutate` (Stryker) runs weekly.
+`mise run load` (k6, `scripts/load.js`, the same script for base-nest and base-python) hits a running
+build at `BASE_URL`: 20 users for 30 s must stay under p95 200 ms with < 1% errors.
 The contract must say what validation does: text that is trimmed and required uses `filledText()`.
 
 Done = `mise run check` green.
