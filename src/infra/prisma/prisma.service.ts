@@ -5,6 +5,7 @@ import { AppConfig } from '@/config/app-config';
 import { type Prisma, PrismaClient } from '@/generated/prisma/client';
 
 /** Secrets no query returns unless it asks with `omit: { field: false }`. */
+// shortcut: Prisma 7 types a $transaction client without this omit, so read the hash only via an explicit opt-in; revisit when Prisma carries omit into transactions.
 const OMIT = { user: { hashedPassword: true } } as const satisfies Prisma.GlobalOmitConfig;
 
 @Injectable()
